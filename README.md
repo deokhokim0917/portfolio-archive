@@ -22,5 +22,7 @@ Everything lives in **`data.js`**. Copy one block in `items` and change:
 New 3D objects: download a free model (e.g. from polyhaven.com), compress it to `.glb`,
 base64 it into `models/NAME.glb.txt` (`base64 -w0 NAME.glb > models/NAME.glb.txt`).
 
+Tip: after editing `data.js`, bump the number in `data.js?v=3` inside `index.html` so browsers load the new file right away.
+
 ## Credits
 3D models & textures: Poly Haven (CC0). Earth, Moon & stars textures: Solar System Scope (CC BY 4.0).
