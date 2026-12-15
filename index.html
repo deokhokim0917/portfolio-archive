@@ -83,7 +83,7 @@ footer button:focus-visible{outline:2px solid var(--gold)}
 <div id="hint">Click a glowing dot or an experience to look closer</div>
 <div id="load"><div><div class="n">Deokho Kim</div><div class="bar"><i id="lbar"></i></div></div></div>
 
-<script src="data.js?v=3"></script>
+<script src="data.js?v=4"></script>
 <script>
 // ---- the readable part: works even without WebGL ----
 (function(){const D=window.DK,A=D.about,esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -221,6 +221,12 @@ async function build(){
   if(it.model==='scope')o=scope();else o=M[it.model].clone(true);
   const p=it.place;if(p)on(o,p.x,p.z,p.ry||0,p.s||1);
   else{const lv=[.29,.58,.87,1.16][Math.floor(shelfN/2)%4],x=1.48+(shelfN%2)*.45;o.scale.multiplyScalar(.6);o.position.set(x,2.08*.92*lv/1.16*.5+.01,WZ+.13);scene.add(o);shelfN++}
+  if(it.model==='clipboard'){o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new V3());
+   const pap=canvasTex(512,680,(g,w,h)=>{g.fillStyle='#f6f2e8';g.fillRect(0,0,w,h);g.fillStyle='#2b2b33';g.font='700 34px Inter,sans-serif';g.fillText('Peer Advising',36,70);g.font='500 22px Inter,sans-serif';g.fillStyle='#6b6b73';g.fillText('Team of 9 · 100+ students',36,108);
+    g.strokeStyle='#c9c3b5';g.lineWidth=2;for(let i=0;i<13;i++){g.beginPath();g.moveTo(36,160+i*38);g.lineTo(w-36,160+i*38);g.stroke()}g.fillStyle='#3b3b45';g.font='22px Inter,sans-serif';
+    ['☑ Major / Minor Day','☑ Advisor training plan','☑ Weekly inbox triage','☐ New-student check-ins'].forEach((t,i)=>g.fillText(t,40,152+i*76))});
+   const pp=new THREE.Mesh(new THREE.PlaneGeometry(.205,.27),new THREE.MeshStandardMaterial({map:pap,roughness:.9,envMapIntensity:.3}));pp.rotation.x=-Math.PI/2;pp.rotation.z=it.place?it.place.ry||0:0;
+   pp.position.set((b.min.x+b.max.x)/2,b.max.y-.012,(b.min.z+b.max.z)/2+.02);pp.receiveShadow=true;scene.add(pp);o.attach(pp)}
   hit.push({id:it.id,obj:o,label:it.title.split(',')[0]})}
  // hotspots
  for(const h of hit){const el=document.createElement('div');el.className='hot';el.innerHTML=`<i></i><b>${h.label.replace(/[<>&]/g,'')}</b>`;el.onclick=e=>{e.stopPropagation();choose(h.id,true)};$('hots').appendChild(el);h.el=el;
@@ -277,7 +283,7 @@ renderer.domElement.addEventListener('click',e=>{const h=pick(e);if(h)choose(h.i
 function layout(){const W=innerWidth,H=MOBILE()?Math.round(innerHeight*.46):innerHeight;renderer.setSize(W,H,false);composer.setSize(W,H);composer.setPixelRatio(renderer.getPixelRatio());
  try{n8.setSize(W*renderer.getPixelRatio(),H*renderer.getPixelRatio())}catch(e){}bloom.resolution.set(W/2,H/2);camera.aspect=W/H;
  let avail;if(MOBILE()){camera.clearViewOffset();camera.fov=50;avail=W/H}else{const off=($('side').getBoundingClientRect().right+18)/2;camera.setViewOffset(W,H,-off,0,W,H);camera.fov=38;hint.style.left=(W+off*2)/2+'px';avail=(W-off*2)/H}
- const fitK=Math.min(1.9,Math.max(1,(MOBILE()?1.25:1.55)/avail));HOME.pos.copy(HOME0.look).addScaledVector(new V3().subVectors(HOME0.pos,HOME0.look),fitK);if(!sel){want.pos.copy(HOME.pos)}
+ const fitK=Math.min(1.75,Math.max(1,(MOBILE()?1.25:1.35)/avail));HOME.pos.copy(HOME0.look).addScaledVector(new V3().subVectors(HOME0.pos,HOME0.look),fitK);if(!sel){want.pos.copy(HOME.pos)}
  camera.updateProjectionMatrix()}
 addEventListener('resize',layout);
 
@@ -297,7 +303,7 @@ $('load').style.opacity=0;setTimeout(()=>$('load').remove(),1000);setTimeout(()=
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);t+=dt;f++;
  // camera: glide to the target, with a gentle mouse parallax on the overview
  const par=sel?.25:1;_p.set(mx*.09*par,-my*.045*par,0);
- const k=1-Math.exp(-(sel?3.2:2.6)*dt);cam.pos.lerp(_p.add(want.pos),k);cam.look.lerp(want.look,k);camera.position.copy(cam.pos);camera.lookAt(cam.look);
+ const k=1-Math.exp(-(sel?6:5)*dt);cam.pos.lerp(_p.add(want.pos),k);cam.look.lerp(want.look,k);camera.position.copy(cam.pos);camera.lookAt(cam.look);
  // hover glow
  for(const h of hit){const on=h===hov||h===sel,e=on?.08:0;for(const m of h.mats){if(!m.emissive)continue;if(!m.userData.e0){m.userData.e0=m.emissive.clone();m.userData.ei0=m.emissiveIntensity}const tg=on?1:0;m.userData.k=(m.userData.k||0)+(tg-(m.userData.k||0))*Math.min(1,dt*8);
    if(m.emissiveMap)continue;m.emissive.setRGB(m.userData.e0.r+.32*m.userData.k,m.userData.e0.g+.22*m.userData.k,m.userData.e0.b+.1*m.userData.k);m.emissiveIntensity=Math.max(m.userData.ei0,m.userData.k*.5)}}
