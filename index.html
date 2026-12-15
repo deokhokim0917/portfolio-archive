@@ -535,7 +535,7 @@ const char=xbot.scene;P.add(char);
 char.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;if(o.material)o.material.envMapIntensity=1.6}});
 {const hb=char.getObjectByName('mixamorigHips');if(hb&&hb.parent){char.updateMatrixWorld(true);const q=new THREE.Quaternion();hb.parent.getWorldQuaternion(q);const up=new THREE.Vector3(0,1,0).applyQuaternion(q.invert()).normalize();
  for(const cl of xbot.animations)for(const tr of cl.tracks)if(/Hips\.position$/.test(tr.name)){const v=tr.values,x0=v[0],y0=v[1],z0=v[2];for(let i=0;i<v.length;i+=3){const d=(v[i]-x0)*up.x+(v[i+1]-y0)*up.y+(v[i+2]-z0)*up.z;v[i]=x0+up.x*d;v[i+1]=y0+up.y*d;v[i+2]=z0+up.z*d}}}}
-window.__g={char,xbot,scene,camera,get pos(){return pos},get yaw(){return yaw},set cy(v){camYaw=v},set cp(v){camPitch=v},set cd(v){camDist=v},set snap(v){camSnap=v},get gy(){return gy},set gy(v){gy=v},get y(){return y},get grounded(){return grounded}};
+window.__g={char,xbot,scene,camera,get pos(){return pos},get yaw(){return yaw},set cy(v){camYaw=v},set cp(v){camPitch=v},set cd(v){camDist=v},set snap(v){camSnap=v},get gy(){return gy},set gy(v){gy=v},get y(){return y},get grounded(){return grounded},probe:(x,z,f)=>groundRaw(x,z,f,.5),get vy(){return vy}};
 const mixer=new THREE.AnimationMixer(char);
 const clip=n=>xbot.animations.find(a=>a.name===n);
 const A={idle:mixer.clipAction(clip('Idle')),walk:mixer.clipAction(clip('Walk')),run:mixer.clipAction(clip('Run'))};
@@ -625,7 +625,7 @@ enterBtn.disabled=false;enterBtn.textContent='Start ▶';document.getElementById
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';muted?padOff():(audio(),padOn())};
 
 function interact(){if(panelOpen){closePanel();return}if(near)openPanel(near)}
-let jc=0;function doJump(){if(panelOpen)return;if(sitting||sitPending)standUp();if(grounded){vy=6.2;grounded=false;jc=1}else if(jc===1){vy=Math.max(vy,0)*.3+5.9;jc=2}else return;jumps++;sfx.jump();playOnce('Jump',1.3);if(jumps>=10)unlock('hop')}
+let jc=0,airT=0,jbuf=0,jumpedOff=false;function doJump(){if(panelOpen)return;if(sitting||sitPending)standUp();if(grounded||(airT<.14&&jc===1&&vy<=0&&!jumpedOff)){if(!grounded){y=Math.max(y,0)}vy=6.2;grounded=false;jc=1;jumpedOff=true}else if(jc===1){vy=Math.max(vy,0)*.3+5.9;jc=2}else{jbuf=.15;return}jumps++;sfx.jump();playOnce('Jump',1.3);if(jumps>=10)unlock('hop')}
 function doDance(){if(panelOpen)return;standUp();playOnce('PowerUp',1.2);sfx.dance();unlock('dance')}
 function doAttack(){if(panelOpen)return;standUp();playOnce(['1H_Melee_Attack_Slice_Diagonal','1H_Melee_Attack_Slice_Horizontal','1H_Melee_Attack_Chop'][Math.floor(Math.random()*3)],1.3);tone(900,.18,'sawtooth',.025,0,180)}
 function doSit(){if(panelOpen)return;if(sitting||sitPending){standUp();return}if(!grounded||atkLock>0)return;if(oneShot){oneShot.fadeOut(.2);oneShot=null;oneName=''}sitting=mixer.clipAction(clip('Guard'));sitting.reset().fadeIn(.3).play();tone(300,.08,'triangle',.03)}
@@ -701,7 +701,7 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math
  if(mode==='play'&&il>.1&&helpShown){helpShown=false;setTimeout(()=>{$('help').style.opacity=0},1500)}
  let tDiff=0;if(il>.1&&dance<=0&&atkLock<=0){const ty=Math.atan2(ix,iz);tDiff=Math.atan2(Math.sin(ty-yaw),Math.cos(ty-yaw));const ad=Math.abs(tDiff),st=Math.sign(tDiff)*Math.min(ad,Math.max(6*dt,ad*(1-Math.exp(-10*dt))));yaw+=st;turnRate=st/Math.max(dt,1e-4)}else turnRate*=Math.exp(-8*dt);
  const spd=dance>0?0:(run?RUN:WALK*(mode==='preview'?.9:1.15))*il*(atkLock>0?.15:1)*(.25+.75*Math.max(0,Math.cos(tDiff)));
- vel.x=damp(vel.x,ix&&il?ix/il*spd:0,8,dt);vel.z=damp(vel.z,iz&&il?iz/il*spd:0,8,dt);pos.x+=vel.x*dt;pos.z+=vel.z*dt;collide();
+ {const rt=il>.1?8:12;vel.x=damp(vel.x,ix&&il?ix/il*spd:0,rt,dt);vel.z=damp(vel.z,iz&&il?iz/il*spd:0,rt,dt)}pos.x+=vel.x*dt;pos.z+=vel.z*dt;collide();
  const sp=Math.hypot(vel.x,vel.z);
  if(il>.1);
  else if(mode==='preview'&&wait>0&&dance<=0){const c=cabs.find(c=>Math.abs(c.z-pos.z)<.8&&Math.sign(c.side)===Math.sign(pos.x));yaw=angLerp(yaw,c?Math.atan2(c.side,0):Math.PI,1-Math.exp(-4*dt))}
@@ -716,11 +716,11 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math
  if(mode==='play'&&grounded&&sp>.6){stepT-=dt*sp/(sp>3?2.4:1.5);if(stepT<=0){stepT=.5;sfx.step()}}
  mixer.update(dt);
  {const feet=gy+y;let g0=groundRaw(pos.x,pos.z,feet,grounded?.5:(vy<1.5?.22:.04));if(g0<-1e8)g0=-400;
-  if(grounded){if(g0<gy-.4){y=gy-g0;gy=g0;grounded=false;vy=0;jc=1}else gy=damp(gy,g0,16,dt)}
+  if(grounded){airT=0;if(g0<gy-.4){y=gy-g0;gy=g0;grounded=false;vy=0;jc=1;jumpedOff=false}else gy=damp(gy,g0,16,dt)}else airT+=dt;if(jbuf>0)jbuf-=dt;
   else if(g0!==gy){y+=gy-g0;gy=g0}
-  if(!grounded){vy=Math.max(vy-16*dt,-30);y+=vy*dt;if(y<=0){const hard=vy<-11;y=0;vy=0;grounded=true;jc=0;sfx.step();if(hard)shakeLand=Math.min(.25,-vy*.01+.12)}}
-  safeT-=dt;if(grounded&&g0>-300&&safeT<=0){safeT=.35;safeH.push([pos.x,pos.z,gy]);if(safeH.length>6)safeH.shift();const s=safeH[0];lastSafe.set(s[0],0,s[1]);lastSafeY=s[2]}
-  if(gy+y<-45&&mode==='play'){pos.copy(lastSafe);gy=lastSafeY;y=0;vy=0;grounded=true;vel.set(0,0,0);camSnap=true;safeH.length=0;fallT=1.2;sayToast('Lost in the void','The stars carried you back')}}
+  if(!grounded){vy=Math.max(vy-16*dt,-30);y+=vy*dt;if(y<=0){const hard=vy<-11;y=0;vy=0;grounded=true;jc=0;jumpedOff=false;sfx.step();if(hard)shakeLand=Math.min(.25,-vy*.01+.12);if(jbuf>0){jbuf=0;doJump()}}}
+  safeT-=dt;if(grounded&&g0>-300&&safeT<=0){safeT=.25;safeH.push([pos.x,pos.z,gy]);if(safeH.length>8)safeH.shift()}
+  if(gy+y<-45&&mode==='play'){{let s=safeH[safeH.length-1]||[0,5,0];const o=safeH[0]||s;const dx=s[0]-pos.x,dz=s[1]-pos.z,l=Math.hypot(dx,dz)||1;for(const back of[1.6,1,.5,0]){const cx=s[0]+dx/l*back,cz=s[1]+dz/l*back;if(Math.abs(groundRaw(cx,cz,s[2],.05)-s[2])<.01){lastSafe.set(cx,0,cz);break}}lastSafeY=s[2];if(!safeH.length)lastSafe.set(0,0,5)}pos.copy(lastSafe);gy=lastSafeY;y=0;vy=0;grounded=true;vel.set(0,0,0);camSnap=true;safeH.length=0;fallT=1.2;sayToast('Lost in the void','The stars carried you back')}}
  P.position.set(pos.x,gy+y,pos.z);P.rotation.y=yaw;lean=damp(lean,Math.max(-.1,Math.min(.1,-turnRate*sp*.008)),7,dt);P.rotation.z=lean;
  shadow.position.set(pos.x,gy+.015,pos.z);const ss=1-Math.min(y,2)*.25;shadow.scale.set(ss,ss,1);
  if(headBone){headBone.getWorldPosition(hp);crown.position.set(hp.x,hp.y+.62,hp.z);crown.rotation.y=-yaw;tag.position.set(hp.x,hp.y+.62,hp.z)}
@@ -772,7 +772,7 @@ function island(name,x,z,r,top,desc){const g=new THREE.Group();g.position.set(x,
  const rk=add(g,rockCone(r*1.02,r*1.9),M.rock,0,top-.7-r*.95);rk.castShadow=true;
  SURF.push({t:'c',x,z,r:r-.05,top});const I={name,x,z,r,top,desc,g,found:false};ISL.push(I);return I}
 // stepping stones (instanced: marble slab + rock underside)
-const STONES=[];function stone(x,z,top,s=2.1){STONES.push([x,z,top,s]);SURF.push({t:'b',x,z,hw:s/2,hd:s/2,top})}
+const STONES=[];function stone(x,z,top,s=2.6){STONES.push([x,z,top,s]);SURF.push({t:'b',x,z,hw:s/2,hd:s/2,top})}
 function buildStones(){const n=STONES.length,o=new THREE.Object3D();
  const slab=new THREE.InstancedMesh(BX(1,.36,1),islandTopM,n),edge=new THREE.InstancedMesh(BX(1.03,.05,1.03),M.gold,n),rock=new THREE.InstancedMesh(rockCone(.72,1.9,9),M.rock,n);
  STONES.forEach(([x,z,top,s],i)=>{o.rotation.set(0,(i*1.37)%1*.5-.25,0);o.position.set(x,top-.18,z);o.scale.set(s,1,s);o.updateMatrix();slab.setMatrixAt(i,o.matrix);
