@@ -576,7 +576,7 @@ hud.innerHTML=`<div class="tl-bar"><button class="pill" id="tbtn">Fast travel <k
 <div class="touch"><div class="joy" id="joy"><i></i></div><div class="tbtns"><button id="tq">Q</button><button id="tj">Jump</button><button id="te">E</button></div></div>
 <div id="panel" hidden><div class="box" role="dialog" aria-modal="true"><div id="pbody"></div><div class="prow"><button class="btn" id="pnext">Next unopened →</button><button class="btn red" id="pclose">Close</button></div></div></div>`;
 const $=id=>document.getElementById(id);
-function refreshHud(){$('cnt').textContent=`${visited.size}/${N}`;$('bar').style.width=visited.size/N*100+'%';$('acnt').textContent=`${ACH.filter(a=>got.has(a[0])).length}/${ACH.length}`;const o=$('objt');if(!o)return;if(visited.size<N){const n=DK.items.find(i=>!visited.has(i.id));o.textContent=`Explore all ${N} exhibits (${visited.size}/${N}). Next: ${n.short}`}else if(!got.has('hello'))o.textContent='Visit the golden gyroscope at the end of the hall';else o.textContent='Hall complete. You wear the laurel crown!'}
+function refreshHud(){$('cnt').textContent=`${visited.size}/${N}`;$('bar').style.width=visited.size/N*100+'%';$('acnt').textContent=`${ACH.filter(a=>got.has(a[0])).length}/${ACH.length}`;const o=$('objt');if(!o)return;if(visited.size<N){const n=DK.items.find(i=>!visited.has(i.id));o.textContent=`Explore all ${N} exhibits (${visited.size}/${N}). Next: ${n.short}`}else if(!got.has('hello'))o.textContent='Visit the golden gyroscope at the end of the hall';else o.textContent='Hall complete. Thank you for visiting!'}
 refreshHud();
 
 /* ---------- sound: lyre + choir pad ---------- */
@@ -599,7 +599,7 @@ function unlock(id){if(got.has(id))return;got.add(id);persist();refreshHud();con
 
 
 /* ---------- panel ---------- */
-function openPanel(c){const it=c.it;panelOpen=true;unlockMouse();if(!sitting)playOnce('Block',.9);$('panel').hidden=false;sfx.open();
+function openPanel(c){const it=c.it;panelOpen=true;panelFor=c;unlockMouse();if(!sitting)playOnce('Block',.9);$('panel').hidden=false;sfx.open();
  $('pbody').innerHTML=`<div class="cat">${esc(it.cat)}</div><h3>${esc(it.title)}</h3><div class="meta">${esc(it.org)} · ${esc(it.when)}</div><ul>${it.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
  ${it.tags.length?`<div class="tags">${it.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${it.links.length?`<div class="acts" style="margin-top:12px">${it.links.map(l=>`<a href="${esc(l[1])}">${esc(l[0])} ↗</a>`).join('')}</div>`:''}`;
  $('pclose').focus();
@@ -681,7 +681,7 @@ SURF.push({t:'b',x:0,z:ZC,hw:HX,hd:LEN/2,top:0},{t:'c',x:0,z:AZ,r:7.2,top:.3},{t
 for(const k of cabs)SURF.push({t:'b',x:k.g.position.x,z:k.z,hw:.84,hd:.84,top:1.55});
 const lastSafe=new THREE.Vector3(0,0,5);let lastSafeY=0,fallT=0,safeT=0;const safeH=[];
 const WP=[[0,5],...Array.from({length:ROWS},(_,r)=>[(r%2?-2.4:2.4),-3-r*6]),[0,AZ+11],[0,AZ+5.6]];let wi=1,wd=1,wait=0;
-const look=new THREE.Vector3(0,1.5,0);let camTY=0,baseFov=48,finaleT=0,finaleA=0,finalePending=false;const _ip=new THREE.Vector3();const _wp=new THREE.Vector3(),_sp=new THREE.Vector3(),_tl=new THREE.Vector3();const _tgt=new THREE.Vector3(),_off=new THREE.Vector3(),_want=new THREE.Vector3(),_dv=new THREE.Vector3(),_aim=new THREE.Vector3();
+const look=new THREE.Vector3(0,1.5,0);let camTY=0,baseFov=48,panelFor=null,finaleT=0,finaleA=0,finalePending=false;const _ip=new THREE.Vector3();const _wp=new THREE.Vector3(),_sp=new THREE.Vector3(),_tl=new THREE.Vector3();const _tgt=new THREE.Vector3(),_off=new THREE.Vector3(),_want=new THREE.Vector3(),_dv=new THREE.Vector3(),_aim=new THREE.Vector3();
 const clock=new THREE.Clock();let time=0;
 const colliders=[...TC.map(([x,z])=>[x,z,.68]),...CZ.flatMap(z=>[[-CX,z,.7],[CX,z,.7]]),...cabs.map(k=>[k.side*7.55,k.z-1.5,.25]),[0,AZ,1.0],[0,AZ+8.1,.0],...BUSTS.map(([x,z])=>[x,z,.85]),[-5.6,6.5,.55],[5.6,6.5,.55],[-4.2,AZ+8.1,.55],[4.2,AZ+8.1,.55],[-1.2,AZ+8.1,.5],[0,AZ+8.1,.5],[1.2,AZ+8.1,.5]];
 function collide(){const feet=gy+y;pos.z=Math.max(ZB+1.2,Math.min(ZF-.9,pos.z));{const lim=HX-.85;pos.x=Math.max(-lim,Math.min(lim,pos.x))}
@@ -743,7 +743,7 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math
  for(const c of clouds){c.s.position.x+=c.v*dt;if(c.s.position.x>260)c.s.position.x=-260}
  for(const d of doves){d.a+=d.sp*dt;d.g.position.set(Math.cos(d.a)*d.r,d.h+Math.sin(time+d.r)*.8,d.cz+Math.sin(d.a)*d.r*1.6);d.g.rotation.y=-d.a+(d.sp>0?0:Math.PI);d.g.rotation.z=d.sp>0?-.25:.25;const f=Math.sin(time*9+d.r)*.7;d.wl.rotation.z=f;d.wr.rotation.z=-f}
  {const a=motes.geometry.attributes.position;for(let i=0;i<a.count;i++){let yy=a.getY(i)+dt*.25;if(yy>16)yy=0;a.setY(i,yy)}a.needsUpdate=true}
- const pr=$('prompt');if(mode==='play'&&near&&!panelOpen){pr.hidden=false;const tx=(matchMedia('(pointer:coarse)').matches?'Tap':'Press E')+' · '+(near.it.id==='about'?'About Deokho':near.it.short);if(pr.textContent!==tx)pr.textContent=tx}else pr.hidden=true;
+ const pr=$('prompt');if(mode==='play'&&near&&!panelOpen&&finaleT<=0){pr.hidden=false;const tx=(matchMedia('(pointer:coarse)').matches?'Tap':'Press E')+' · '+(near.it.id==='about'?'About Deokho':near.it.short);if(pr.textContent!==tx)pr.textContent=tx}else pr.hidden=true;
  // camera: a framed third-person rig. Pitch is limited, the camera comes closer and widens when you look up,
  // jumps are followed softly, and it always aims through the knight so he never leaves the frame.
  let D=camDist,pch=camPitch,cy=camYaw;
@@ -757,7 +757,8 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math
  const aim=_aim.copy(tgt).sub(want).normalize().multiplyScalar(12).add(tgt);aim.y+=low*2.4;
  let camRate=16;
  if(finaleT>0&&mode==='play'){const k=1-finaleT/6,a=finaleA+k*1.6;want.set(Math.sin(a)*(15-k*3),GY+2.6-k*1.4,AZ+Math.cos(a)*(15-k*3));aim.set(0,GY-.2,AZ);camRate=2.4;for(const g of gyro)g.g.rotateOnAxis(g.ax,dt*g.sp*(2+k*6));halo.material.opacity=.7+k*.3;halo.scale.setScalar(9+k*5)}
- else if(panelOpen&&near&&near.t){near.t.getWorldPosition(_ip);const bx=near.front.x-_ip.x,bz=near.front.z-_ip.z,l=Math.hypot(bx,bz)||1,ang=Math.atan2(bx/l,bz/l)+.55;
+ else if(panelOpen&&panelFor===aboutSpot){const a=Math.atan2(pos.x,pos.z-AZ)+.5;want.set(Math.sin(a)*10.5,GY+.6,AZ+Math.cos(a)*10.5);const fx=-want.x,fz=AZ-want.z,fl=Math.hypot(fx,fz)||1;aim.set(-fz/fl*2.2,GY-.6,AZ+fx/fl*2.2);camRate=3}
+ else if(panelOpen&&panelFor&&panelFor.t){const nr=panelFor;nr.t.getWorldPosition(_ip);const bx=nr.front.x-_ip.x,bz=nr.front.z-_ip.z,l=Math.hypot(bx,bz)||1,ang=Math.atan2(bx/l,bz/l)+.55;
   want.set(_ip.x+Math.sin(ang)*3.7,_ip.y+1.15,_ip.z+Math.cos(ang)*3.7);const fx=_ip.x-want.x,fz=_ip.z-want.z,fl=Math.hypot(fx,fz)||1;aim.set(_ip.x-fz/fl*1.05,_ip.y-.25,_ip.z+fx/fl*1.05);camRate=4}
  {const fv=baseFov+low*12;if(Math.abs(camera.fov-fv)>.02){camera.fov=damp(camera.fov,fv,6,dt);camera.updateProjectionMatrix()}}
  if(camSnap){camera.position.copy(want);look.copy(aim);camSnap=false}else{camera.position.lerp(want,1-Math.exp(-(mode==='play'?(intro>0?1.4:camRate):3)*dt));if(intro>0)intro-=dt;look.lerp(aim,1-Math.exp(-(intro>0?2:camRate)*dt))}
