@@ -1,13 +1,26 @@
-# Deokho Kim, a playable resume
+# Deokho Kim · portfolio
 
-Open `index.html` through any web host (GitHub Pages: put these files in the `deokhokim0917.github.io` repo). The game opens immediately.
+Live at **https://deokhokim0917.github.io**
 
-## Adding a new experience later
-All content lives in one list, `DK.items`, near the top of `index.html`. Add one entry like this:
+A cozy 3D engineer's desk (three.js) with an always-visible experience list, so anyone can read
+everything without touching the 3D scene. Clicking an experience (or the glowing dot on its
+object) glides the camera to that object and opens the details.
 
-    {id:'intern', model:'vintage_spacecraft_instrument', cat:'Experience', short:'Chip Intern',
-     title:'Semiconductor Intern', org:'Company name', when:'Jun 2027 – Aug 2027',
-     b:['What you did, with numbers.','Another result.'], tags:['Tag'], links:[]},
+## Add or edit an experience
+Everything lives in **`data.js`**. Copy one block in `items` and change:
 
-The hall grows by itself: a new pedestal, object, banner and info card appear, and every counter updates.
-For `model`, pick any free CC0 object from polyhaven.com/models, then add its optimized file to the `models/` folder (or just ask Claude to do it).
+| field | what it is |
+|---|---|
+| `id` | short unique name, e.g. `intern` |
+| `start` | `YYYY-MM`, used to sort newest first |
+| `title`, `org`, `when` | shown on the card |
+| `b` | bullet points |
+| `tags`, `links` | optional chips and links (`['GitHub repo','https://…']`) |
+| `model` | an object for the desk: a file in `/models` without `.glb.txt`, or `'scope'` |
+| `place` | `{x, z, ry, s}` position on the desk (x −0.9…0.9, z −0.3…0.3). Leave it out to put the object on the bookshelf. |
+
+New 3D objects: download a free model (e.g. from polyhaven.com), compress it to `.glb`,
+base64 it into `models/NAME.glb.txt` (`base64 -w0 NAME.glb > models/NAME.glb.txt`).
+
+## Credits
+3D models & textures: Poly Haven (CC0). Earth, Moon & stars textures: Solar System Scope (CC BY 4.0).
