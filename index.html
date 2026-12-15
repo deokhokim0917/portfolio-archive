@@ -669,6 +669,8 @@ function camHit(o,d,ln){if(!camBoxes){camBoxes=[];for(const b of camBlock){if(b.
  _cr.set(o,d);let best=ln;for(const b of camBoxes){if(b.containsPoint(o))continue;if(_cr.intersectBox(b,_ch)){const dd=_ch.distanceTo(o);if(dd<best)best=dd}}return best}
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 const angLerp=(a,b,t)=>{let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*t};
+const gateFl=[];const GATES=[[1,-10.2,-5.8],[-1,-22.2,-17.8]];
+const inGate=(side,z)=>GATES.some(([s,a,b])=>s===side&&z>a&&z<b);
 const SURF=[];// walkable tops: {t:'b',x,z,hw,hd,top} or {t:'c',x,z,r,top}
 const surfIn=(s,x,z)=>s.t==='c'?Math.hypot(x-s.x,z-s.z)<s.r:Math.abs(x-s.x)<s.hw&&Math.abs(z-s.z)<s.hd;
 function ground(x,z,feet=1e9,step=.45){let b=-1e9;for(const s of SURF)if(s.top>b&&s.top<=feet+step&&surfIn(s,x,z))b=s.top;return b<-1e8?0:b}
@@ -681,7 +683,7 @@ const look=new THREE.Vector3(0,1.5,0);
 const clock=new THREE.Clock();let time=0;
 const colliders=[...TC.map(([x,z])=>[x,z,.68]),...CZ.flatMap(z=>[[-CX,z,.7],[CX,z,.7]]),...cabs.map(k=>[k.side*7.55,k.z-1.5,.25]),[0,AZ,1.0],[0,AZ+8.1,.0],...BUSTS.map(([x,z])=>[x,z,.85]),[-5.6,6.5,.55],[5.6,6.5,.55],[-4.2,AZ+8.1,.55],[4.2,AZ+8.1,.55],[-1.2,AZ+8.1,.5],[0,AZ+8.1,.5],[1.2,AZ+8.1,.5]];
 function collide(){const feet=gy+y;
- if(feet<1.12&&pos.z>ZB&&pos.z<ZF){const lim=HX-.85;if(Math.abs(pos.x)>lim&&Math.abs(pos.x)<HX-.05)pos.x=Math.sign(pos.x)*lim}
+ if(feet<1.12&&pos.z>ZB&&pos.z<ZF&&!inGate(Math.sign(pos.x),pos.z)){const lim=HX-.85;if(Math.abs(pos.x)>lim&&Math.abs(pos.x)<HX-.05)pos.x=Math.sign(pos.x)*lim}
  if(feet<1.33)for(const c of cabs){const h=.85+.3,dx=pos.x-c.g.position.x,dz=pos.z-c.z;if(Math.abs(dx)<h&&Math.abs(dz)<h){const px=h-Math.abs(dx),pz=h-Math.abs(dz);if(px<pz)pos.x+=Math.sign(dx)*px;else pos.z+=Math.sign(dz||1)*pz}}
  for(const [cx,cz,r,top=99] of colliders){if(feet>top-.22)continue;const dx=pos.x-cx,dz=pos.z-cz,d=Math.hypot(dx,dz),m=r+.3;if(d<m&&d>1e-4){pos.x=cx+dx/d*m;pos.z=cz+dz/d*m}}}
 function drawMini(){const W2=mini.width,H=mini.height,sx=W2/16,sz=H/(14-AZ+2),X=x=>(x+8)*sx,Z=z=>(14-z)*sz;mg.clearRect(0,0,W2,H);
@@ -828,10 +830,13 @@ const _tw=new THREE.Vector3();
 window.__isl=ISL;
 
 /* ================= world extras, gear rewards, combat ================= */
-// --- side rails along the island edges (instanced posts + gold rail)
-{const n=Math.floor(LEN/2.2),pg=CY(.09,.11,1,12),im=new THREE.InstancedMesh(pg,M.ped,n*2),o=new THREE.Object3D();let k=0;
- for(const s of[-1,1])for(let i=0;i<n;i++){o.position.set(s*(HX-.4),.5,ZF-1-i*2.2);o.updateMatrix();im.setMatrixAt(k++,o.matrix)}im.castShadow=im.receiveShadow=true;scene.add(im);
- for(const s of[-1,1]){add(scene,BX(.12,.08,LEN-2),M.gold,s*(HX-.4),1.02,ZC).castShadow=true}}
+// --- side rails along the island edges, with gateways where stone paths lead out
+{const pg=CY(.09,.11,1,12),pts=[];for(const s of[-1,1])for(let z=ZF-1;z>ZB+.5;z-=2.2)if(!inGate(s,z))pts.push([s*(HX-.4),z]);
+ const im=new THREE.InstancedMesh(pg,M.ped,pts.length),o=new THREE.Object3D();pts.forEach(([x,z],k)=>{o.position.set(x,.5,z);o.updateMatrix();im.setMatrixAt(k,o.matrix)});im.castShadow=im.receiveShadow=true;scene.add(im);
+ for(const s of[-1,1]){const cuts=GATES.filter(g=>g[0]===s).map(g=>[g[1],g[2]]).sort((a,b)=>b[1]-a[1]);let top=ZF-1;const segs=[];for(const [a,b] of cuts){segs.push([b,top]);top=a}segs.push([ZB+.5,top]);
+  for(const [a,b] of segs)add(scene,BX(.12,.08,b-a),M.gold,s*(HX-.4),1.02,(a+b)/2).castShadow=true}
+ for(const [s,a,b] of GATES)for(const z of[a,b]){add(scene,BX(.5,2.4,.5),M.marble,s*(HX-.4),1.2,z).castShadow=true;add(scene,BX(.56,.08,.56),M.gold,s*(HX-.4),2.44,z);
+  const f=new THREE.Mesh(flameGeo,flameMat.clone());f.material.uniforms.seed.value=z;f.scale.set(.42,.5,1);f.position.set(s*(HX-.4),2.46,z);f.raycast=()=>{};scene.add(f);gateFl.push(f);colliders.push([s*(HX-.4),z,.35])}}
 const dummies=[];
 // --- empty stands for future chapters
 const empties=[];
@@ -852,6 +857,7 @@ function applyGear(){const k=Math.min(1,visited.size/N);for(const m of armor){m.
  if(cape&&k>=1)cape.material.emissiveIntensity=.7;swordFire.visible=false;swordGlow=k>=.5;if(sword){if(!sword.userData.cl){sword.material=sword.material.clone();sword.userData.cl=1}sword.material.emissive=new THREE.Color(1,.62,.22);sword.material.emissiveMap=null;sword.material.emissiveIntensity=swordGlow?.9:0}}
 refreshHud=(f=>()=>{f();applyGear()})(refreshHud);applyGear();
 
+tickers.push((dt,t)=>{for(const f of gateFl){f.material.uniforms.t.value=t;f.rotation.y=Math.atan2(camera.position.x-f.position.x,camera.position.z-f.position.z)}});
 // ================= combat + VFX =================
 const _v=new THREE.Vector3(),_v2=new THREE.Vector3(),_db=new THREE.Vector2();
 const fwd=()=>new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
