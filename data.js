@@ -27,7 +27,7 @@ window.DK = {
       tags: ['STM32', 'C', 'DFSDM · DMA', 'USB audio', 'SolidWorks'],
       links: [['GitHub repo', 'https://github.com/deokhokim0917/UofU-MEMS-Microphone-Research']] },
 
-    { id: 'club', start: '2026-05', model: 'Megaphone_01', place: { x: .55, z: .2, ry: .55, s: .8 },
+    { id: 'club', start: '2026-05', model: 'Megaphone_01', place: { x: -.74, z: .2, ry: -.9, s: .75 },
       title: 'President, Electronics Club', org: 'University of Utah Asia Campus', when: 'May 2026 – Present',
       b: ["Led the official founding of the university's Electronics Club, now 30+ members, with monthly meetings.",
           'Set up peer mentorship where upperclassmen lead juniors through 4+ hands-on builds running at the same time.'],
@@ -40,7 +40,7 @@ window.DK = {
           'Restructured the lab guidelines to connect theory with practical work, which raised student satisfaction.'],
       tags: ['Teaching', 'Lab instruction', 'Circuits'], links: [] },
 
-    { id: 'advisor', start: '2026-01', model: 'clipboard', place: { x: -.5, z: .17, ry: .35, s: 1 },
+    { id: 'advisor', start: '2026-01', model: 'clipboard', place: { x: -.43, z: .19, ry: .3, s: 1 },
       title: 'Lead Peer Advisor', org: 'Academic Advising Center, University of Utah Asia Campus', when: 'Jan 2026 – Present',
       b: ['Lead a team of 9 peer advisors handling high-volume communications for 100+ students.',
           'Partner with academic departments on campus-wide events like Major/Minor Day.',

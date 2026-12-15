@@ -210,7 +210,7 @@ async function build(){
  const fr=on(M.standing_picture_frame_01,-.45,-.15,-Math.PI/2+.42,1);
  const pt=tex('portrait.jpg');pt.flipY=false;fr.traverse(m=>{if(!m.isMesh)return;if(/artwork/i.test(m.material.name)){m.material.map=pt;m.material.roughness=.7;m.material.color.set(0xffffff)}if(/glass/i.test(m.material.name)){m.material=new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.08,roughness:.05,envMapIntensity:.6,depthWrite:false});m.castShadow=false}});
  hit.push({id:'about',obj:fr,label:'About me'});
- on(M.alarm_clock_01,.78,-.2,-.5,1);on(M.stationery_supplies,-.2,.25,.1,.9);
+ on(M.alarm_clock_01,.78,-.2,-.5,1);on(M.stationery_supplies,-.16,.27,.1,.85);
  // bookshelf with books + radio by the window
  const sh=M.Shelf_01;sh.scale.setScalar(.92);sh.position.set(1.72,0,WZ+.01);scene.add(sh);
  const bk=M.book_encyclopedia_set_01;bk.position.set(1.48,2.08*.92*.43+.005,WZ+.05);scene.add(bk);
@@ -252,12 +252,12 @@ const dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferA
 const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xffd9a0,size:.004,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(dust);
 
 /* ---------- camera ---------- */
-const HOME={pos:new V3(.16,1.48,1.36),look:new V3(.08,.98,-.9)};
+const HOME0={pos:new V3(.06,1.5,1.3),look:new V3(.02,.98,-.9)},HOME={pos:HOME0.pos.clone(),look:HOME0.look.clone()};
 const cam={pos:HOME.pos.clone(),look:HOME.look.clone()},want={pos:HOME.pos.clone(),look:HOME.look.clone()};
 let sel=null,mx=0,my=0,hov=null;
 camera.position.copy(cam.pos);camera.lookAt(cam.look);
-function viewFor(h){const c=h.c,dir=new V3().subVectors(HOME.pos,c);dir.y=0;dir.normalize();const d=Math.max(.42,h.size*1.55);
- return {pos:c.clone().addScaledVector(dir,d).add(new V3(0,d*.62,0)),look:c.clone()}}
+function viewFor(h){const c=h.c,dir=new V3(c.x*.35,0,1).normalize();const d=Math.max(.44,h.size*1.5);
+ return {pos:c.clone().addScaledVector(dir,d).add(new V3(0,d*.7,0)),look:c.clone().add(new V3(0,-.02,0))}}
 function choose(id,fromScene){if(fromScene&&UI.open===id)return;UI.select(id,fromScene)}
 UI.onSelect=id=>{sel=id?hit.find(h=>h.id===id)||null:null;
  if(sel){const v=viewFor(sel);want.pos.copy(v.pos);want.look.copy(v.look)}else{want.pos.copy(HOME.pos);want.look.copy(HOME.look)}
@@ -276,7 +276,8 @@ renderer.domElement.addEventListener('click',e=>{const h=pick(e);if(h)choose(h.i
 /* ---------- layout ---------- */
 function layout(){const W=innerWidth,H=MOBILE()?Math.round(innerHeight*.46):innerHeight;renderer.setSize(W,H,false);composer.setSize(W,H);composer.setPixelRatio(renderer.getPixelRatio());
  try{n8.setSize(W*renderer.getPixelRatio(),H*renderer.getPixelRatio())}catch(e){}bloom.resolution.set(W/2,H/2);camera.aspect=W/H;
- if(MOBILE()){camera.clearViewOffset();camera.fov=50}else{const off=($('side').getBoundingClientRect().right+18)/2;camera.setViewOffset(W,H,-off,0,W,H);camera.fov=38;hint.style.left=(W+off*2)/2+'px'}
+ let avail;if(MOBILE()){camera.clearViewOffset();camera.fov=50;avail=W/H}else{const off=($('side').getBoundingClientRect().right+18)/2;camera.setViewOffset(W,H,-off,0,W,H);camera.fov=38;hint.style.left=(W+off*2)/2+'px';avail=(W-off*2)/H}
+ const fitK=Math.min(1.9,Math.max(1,(MOBILE()?1.25:1.55)/avail));HOME.pos.copy(HOME0.look).addScaledVector(new V3().subVectors(HOME0.pos,HOME0.look),fitK);if(!sel){want.pos.copy(HOME.pos)}
  camera.updateProjectionMatrix()}
 addEventListener('resize',layout);
 
