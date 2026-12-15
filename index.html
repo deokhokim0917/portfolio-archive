@@ -572,11 +572,11 @@ const keys={},joy={x:0,y:0};
 /* ---------- HUD ---------- */
 hud.innerHTML=`<div class="tl-bar"><button class="pill" id="tbtn">Fast travel <kbd>T</kbd></button><span class="pill">Exhibits <b id="cnt">0</b><span class="prog"><i id="bar"></i></span></span><span class="pill">Achievements <b id="acnt">0/7</b></span><button class="pill" id="mute">Sound on</button></div>
 <div id="obj"><small>Objective</small><span id="objt"></span></div><div id="toasts"></div><div id="travel" class="travel" hidden></div><button id="prompt" hidden></button><div id="lockhint" class="pill" hidden style="position:absolute;left:50%;top:14px;transform:translateX(-50%)">Click to look around with the mouse</div>
-<div id="help" style="pointer-events:none"><b style="font-size:18px;font-family:Cinzel,serif">Welcome, traveler</b><div class="kb"><kbd>W A S D</kbd> walk · <kbd>Shift</kbd> run · <b>mouse</b> to look · scroll to zoom<br><kbd>E</kbd> inspect · <b>Click</b> attack combo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> skills · <kbd>Space</kbd> double jump<br><kbd>T</kbd> fast travel · <kbd>Q</kbd> cheer · <kbd>C</kbd> guard · <kbd>P</kbd> photo mode · Explore every exhibit to awaken your armor. Find the glowing gateways in the railings to reach the floating islands and their star shards.</div><div class="touch">Left pad walks, drag anywhere to look, tap E to open.</div></div>
+<div id="help" style="pointer-events:none"><b style="font-size:18px;font-family:Cinzel,serif">Welcome, traveler</b><div class="kb"><kbd>W A S D</kbd> walk · <kbd>Shift</kbd> run · <b>mouse</b> to look · scroll to zoom<br><kbd>E</kbd> inspect · <b>Click</b> attack combo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> skills · <kbd>Space</kbd> double jump<br><kbd>T</kbd> fast travel · <kbd>Q</kbd> cheer · <kbd>C</kbd> guard · <kbd>P</kbd> photo mode · Explore every exhibit to awaken your armor.</div><div class="touch">Left pad walks, drag anywhere to look, tap E to open.</div></div>
 <div class="touch"><div class="joy" id="joy"><i></i></div><div class="tbtns"><button id="tq">Q</button><button id="tj">Jump</button><button id="te">E</button></div></div>
 <div id="panel" hidden><div class="box" role="dialog" aria-modal="true"><div id="pbody"></div><div class="prow"><button class="btn" id="pnext">Next unopened →</button><button class="btn red" id="pclose">Close</button></div></div></div>`;
 const $=id=>document.getElementById(id);
-function refreshHud(){$('cnt').textContent=`${visited.size}/${N}`;$('bar').style.width=visited.size/N*100+'%';$('acnt').textContent=`${got.size}/${ACH.length}`;const o=$('objt');if(!o)return;if(visited.size<N){const n=DK.items.find(i=>!visited.has(i.id));o.textContent=`Explore all ${N} exhibits (${visited.size}/${N}). Next: ${n.short}`}else if(!got.has('hello'))o.textContent='Visit the golden gyroscope at the end of the hall';else o.textContent='Hall complete. You wear the laurel crown!'}
+function refreshHud(){$('cnt').textContent=`${visited.size}/${N}`;$('bar').style.width=visited.size/N*100+'%';$('acnt').textContent=`${ACH.filter(a=>got.has(a[0])).length}/${ACH.length}`;const o=$('objt');if(!o)return;if(visited.size<N){const n=DK.items.find(i=>!visited.has(i.id));o.textContent=`Explore all ${N} exhibits (${visited.size}/${N}). Next: ${n.short}`}else if(!got.has('hello'))o.textContent='Visit the golden gyroscope at the end of the hall';else o.textContent='Hall complete. You wear the laurel crown!'}
 refreshHud();
 
 /* ---------- sound: lyre + choir pad ---------- */
@@ -605,8 +605,10 @@ function openPanel(c){const it=c.it;panelOpen=true;unlockMouse();if(!sitting)pla
  $('pclose').focus();
  if(it.id!=='about'&&!visited.has(it.id))confetti(c.center.clone().setY(2.6),true);
  if(it.id==='about')unlock('hello');else{visited.add(it.id);persist();refreshHud();if(visited.size>=1)unlock('first');if(visited.size>=Math.ceil(N/2))unlock('half');
-  if(visited.size>=N&&!got.has('all')){unlock('all');crown.visible=true;setTimeout(()=>{sfx.fan();confetti()},300)}}}
-function closePanel(){if(!panelOpen)return;panelOpen=false;$('panel').hidden=true;sfx.close();if(mode==='play'&&!window.journalOpen)lock()}
+  if(visited.size>=N&&!got.has('all')){unlock('all');finalePending=true}}}
+function closePanel(){if(!panelOpen)return;panelOpen=false;$('panel').hidden=true;sfx.close();if(finalePending){finalePending=false;startFinale();return}if(mode==='play'&&!window.journalOpen)lock()}
+function startFinale(){finaleT=6;finaleA=camYaw;sfx.fan();setTimeout(()=>confetti(new THREE.Vector3(0,GY+1,AZ)),2600);sayToast('All chapters explored','The gyroscope awakens')}
+function endFinale(){openPanel(aboutSpot);$('pbody').insertAdjacentHTML('afterbegin','<div class="cat" style="color:#ecc26a">All chapters explored · thank you for visiting</div>')}
 function teleport(c){safeH.length=0;gy=0;y=0;vy=0;grounded=true;pos.copy(c.front);vel.set(0,0,0);yaw=c.side?Math.atan2(c.side,0):Math.PI;camYaw=yaw+Math.PI+(c.side?-c.side*.55:0);camPitch=.28;camDist=5.6;camSnap=true}
 $('pclose').onclick=closePanel;
 $('pnext').onclick=()=>{const n=cabs.find(c=>!visited.has(c.it.id));closePanel();if(n){teleport(n);setTimeout(()=>openPanel(n),250)}else if(!got.has('hello'))teleport(aboutSpot)};
@@ -618,8 +620,8 @@ let intro=0;
 function enter(id){const first=mode!=='play';audio();padOn();if(!id)lock();mode='play';cover.hidden=true;hud.hidden=false;
  if(first){$('help').style.opacity=1;helpShown=true;setTimeout(()=>{$('help').style.opacity=0;helpShown=false},7000)}if(id){const c=id==='about'?aboutSpot:cabs.find(c=>c.it.id===id);if(c){closePanel();teleport(c);setTimeout(()=>openPanel(c),350)}}else{pos.set(0,0,5);yaw=Math.PI;camYaw=0;camPitch=.26;camDist=6.2;intro=3.2;camera.position.set(28,22,52)}}
 window.hallEnter=enter;
-function toggleTravel(){const t=$('travel');if(t.hidden){t.innerHTML=DK.items.map((it,i)=>`<button data-go="${i}"><b>${String(i+1).padStart(2,'0')}</b> ${esc(it.short)}<small>${esc(it.when)}</small></button>`).join('')+ISL.map((I,k)=>I.found?`<button data-go="i${k}"><b>⛰</b> ${esc(I.name)}<small>${esc(I.desc)}</small></button>`:'').join('')+`<button data-go="about"><b>★</b> About Deokho<small>The golden gyroscope</small></button>`;t.hidden=false;unlockMouse()}else{t.hidden=true;lock()}}
-$('travel').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;$('travel').hidden=true;if(k[0]==='i'){const I=ISL[+k.slice(1)],dx=0-I.x,dz=ZC-I.z,l=Math.hypot(dx,dz)||1;pos.set(I.x+dx/l*I.r*.62,0,I.z+dz/l*I.r*.62);gy=I.top;y=0;vy=0;grounded=true;vel.set(0,0,0);safeH.length=0;yaw=Math.atan2(-dx,-dz);camYaw=yaw+Math.PI;camPitch=.3;camSnap=true}else if(k==='train'){pos.set(TG.x,0,TG.z+9.5);vel.set(0,0,0);yaw=Math.PI;camYaw=0;camPitch=.3;camSnap=true}else teleport(k==='about'?aboutSpot:cabs[+k]);lock()});
+function toggleTravel(){const t=$('travel');if(t.hidden){t.innerHTML=DK.items.map((it,i)=>`<button data-go="${i}"><b>${String(i+1).padStart(2,'0')}</b> ${esc(it.short)}<small>${esc(it.when)}</small></button>`).join('')+`<button data-go="about"><b>★</b> About Deokho<small>The golden gyroscope</small></button>`;t.hidden=false;unlockMouse()}else{t.hidden=true;lock()}}
+$('travel').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;$('travel').hidden=true;if(k==='train'){pos.set(TG.x,0,TG.z+9.5);vel.set(0,0,0);yaw=Math.PI;camYaw=0;camPitch=.3;camSnap=true}else teleport(k==='about'?aboutSpot:cabs[+k]);lock()});
 $('tbtn').onclick=toggleTravel;
 enterBtn.disabled=false;enterBtn.textContent='Start ▶';document.getElementById('bar0').style.width='100%';enterBtn.onclick=()=>enter();enterBtn.focus();
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';muted?padOff():(audio(),padOn())};
@@ -645,7 +647,7 @@ $('prompt').onclick=interact;$('te').onclick=interact;$('tj').onclick=doJump;$('
  const up=()=>{id=null;joy.x=joy.y=0;knob.style.transform=''};pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up)}
 // mouse look: just move the mouse (pointer lock when allowed), touch drag on phones
 const cv=renderer.domElement;let lockOK=true;
-const lookBy=(dx,dy)=>{camYaw-=dx*.0026;camPitch=Math.max(-1.05,Math.min(1.25,camPitch+dy*.0022))};
+const lookBy=(dx,dy)=>{camYaw-=dx*.0026;camPitch=Math.max(-.6,Math.min(1.15,camPitch+dy*.0022))};
 const lock=()=>{if(!lockOK||matchMedia('(pointer:coarse)').matches)return;try{const p=cv.requestPointerLock();if(p&&p.catch)p.catch(()=>{lockOK=false})}catch(e){lockOK=false}};
 document.addEventListener('pointerlockerror',()=>{lockOK=false});
 document.addEventListener('pointerlockchange',()=>{const h=$('lockhint');if(h)h.hidden=!!document.pointerLockElement||!lockOK||mode!=='play'});
@@ -662,14 +664,14 @@ let turnRate=0,lean=0,idleT=8,shakeLand=0;
 function sayToast(a,b){const el=document.createElement('div');el.className='toast';el.innerHTML=`<small>${esc(b)}</small><b>${esc(a)}</b>`;$('toasts').append(el);setTimeout(()=>el.remove(),4200)}
 const TESTR=/[?&]test/.test(location.search);
 let qPR=PR,fAvg=1/60,qT=0,qGood=0;
-function applySize(){const w=host.clientWidth,h=host.clientHeight;renderer.setPixelRatio(qPR);renderer.setSize(w,h,false);composer.setPixelRatio(qPR);composer.setSize(w,h);try{n8.setSize(w*qPR,h*qPR)}catch(e){}bloom.resolution.set(w/2,h/2);camera.aspect=w/h;camera.fov=w<600?62:48;camera.updateProjectionMatrix()}
+function applySize(){const w=host.clientWidth,h=host.clientHeight;renderer.setPixelRatio(qPR);renderer.setSize(w,h,false);composer.setPixelRatio(qPR);composer.setSize(w,h);try{n8.setSize(w*qPR,h*qPR)}catch(e){}bloom.resolution.set(w/2,h/2);camera.aspect=w/h;baseFov=w<600?62:48;camera.fov=baseFov;camera.updateProjectionMatrix()}
 new ResizeObserver(applySize).observe(host);
 let camBoxes=null;const _cr=new THREE.Ray(),_ch=new THREE.Vector3();
 function camHit(o,d,ln){if(!camBoxes){camBoxes=[];for(const b of camBlock){if(b.isInstancedMesh)continue;const bx=new THREE.Box3().setFromObject(b);if(!bx.isEmpty())camBoxes.push(bx)}for(const [x,z,y0,h] of COLS)camBoxes.push(new THREE.Box3(new THREE.Vector3(x-.8,y0,z-.8),new THREE.Vector3(x+.8,y0+h+1.3,z+.8)))}
  _cr.set(o,d);let best=ln;for(const b of camBoxes){if(b.containsPoint(o))continue;if(_cr.intersectBox(b,_ch)){const dd=_ch.distanceTo(o);if(dd<best)best=dd}}return best}
 const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
 const angLerp=(a,b,t)=>{let d=((b-a+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;return a+d*t};
-const gateFl=[];const GATES=[[1,-10.2,-5.8],[-1,-22.2,-17.8]];
+const gateFl=[];const GATES=[];
 const inGate=(side,z)=>GATES.some(([s,a,b])=>s===side&&z>a&&z<b);
 const SURF=[];// walkable tops: {t:'b',x,z,hw,hd,top} or {t:'c',x,z,r,top}
 const surfIn=(s,x,z)=>s.t==='c'?Math.hypot(x-s.x,z-s.z)<s.r:Math.abs(x-s.x)<s.hw&&Math.abs(z-s.z)<s.hd;
@@ -679,11 +681,10 @@ SURF.push({t:'b',x:0,z:ZC,hw:HX,hd:LEN/2,top:0},{t:'c',x:0,z:AZ,r:7.2,top:.3},{t
 for(const k of cabs)SURF.push({t:'b',x:k.g.position.x,z:k.z,hw:.84,hd:.84,top:1.55});
 const lastSafe=new THREE.Vector3(0,0,5);let lastSafeY=0,fallT=0,safeT=0;const safeH=[];
 const WP=[[0,5],...Array.from({length:ROWS},(_,r)=>[(r%2?-2.4:2.4),-3-r*6]),[0,AZ+11],[0,AZ+5.6]];let wi=1,wd=1,wait=0;
-const look=new THREE.Vector3(0,1.5,0);
+const look=new THREE.Vector3(0,1.5,0);let camTY=0,baseFov=48,finaleT=0,finaleA=0,finalePending=false;const _ip=new THREE.Vector3();const _wp=new THREE.Vector3(),_sp=new THREE.Vector3(),_tl=new THREE.Vector3();const _tgt=new THREE.Vector3(),_off=new THREE.Vector3(),_want=new THREE.Vector3(),_dv=new THREE.Vector3(),_aim=new THREE.Vector3();
 const clock=new THREE.Clock();let time=0;
 const colliders=[...TC.map(([x,z])=>[x,z,.68]),...CZ.flatMap(z=>[[-CX,z,.7],[CX,z,.7]]),...cabs.map(k=>[k.side*7.55,k.z-1.5,.25]),[0,AZ,1.0],[0,AZ+8.1,.0],...BUSTS.map(([x,z])=>[x,z,.85]),[-5.6,6.5,.55],[5.6,6.5,.55],[-4.2,AZ+8.1,.55],[4.2,AZ+8.1,.55],[-1.2,AZ+8.1,.5],[0,AZ+8.1,.5],[1.2,AZ+8.1,.5]];
-function collide(){const feet=gy+y;
- if(feet<1.12&&pos.z>ZB&&pos.z<ZF&&!inGate(Math.sign(pos.x),pos.z)){const lim=HX-.85;if(Math.abs(pos.x)>lim&&Math.abs(pos.x)<HX-.05)pos.x=Math.sign(pos.x)*lim}
+function collide(){const feet=gy+y;pos.z=Math.max(ZB+1.2,Math.min(ZF-.9,pos.z));{const lim=HX-.85;pos.x=Math.max(-lim,Math.min(lim,pos.x))}
  if(feet<1.33)for(const c of cabs){const h=.85+.3,dx=pos.x-c.g.position.x,dz=pos.z-c.z;if(Math.abs(dx)<h&&Math.abs(dz)<h){const px=h-Math.abs(dx),pz=h-Math.abs(dz);if(px<pz)pos.x+=Math.sign(dx)*px;else pos.z+=Math.sign(dz||1)*pz}}
  for(const [cx,cz,r,top=99] of colliders){if(feet>top-.22)continue;const dx=pos.x-cx,dz=pos.z-cz,d=Math.hypot(dx,dz),m=r+.3;if(d<m&&d>1e-4){pos.x=cx+dx/d*m;pos.z=cz+dz/d*m}}}
 function drawMini(){const W2=mini.width,H=mini.height,sx=W2/16,sz=H/(14-AZ+2),X=x=>(x+8)*sx,Z=z=>(14-z)*sz;mg.clearRect(0,0,W2,H);
@@ -695,7 +696,8 @@ const WALK=1.9,RUN=5.4,hp=new THREE.Vector3(),camRay=new THREE.Raycaster();
 function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math.min(raw,.05);if(!visible&&mode==='preview')return;time+=dt;
  if(!document.hidden&&raw<.2){fAvg+=(raw-fAvg)*.04;qT+=raw;if(qT>2.5){qT=0;if(fAvg>1/50&&qPR>.62){qPR=Math.max(.62,qPR-.15);applySize()}else if(fAvg<1/57&&qPR<PR-.01&&++qGood>3){qGood=0;qPR=Math.min(PR,qPR+.05);applySize()}}}
  let ix=0,iz=0,run=false;
- if(mode==='play'&&!panelOpen&&!window.journalOpen){const f=(keys.up?1:0)-(keys.down?1:0)-joy.y,r=(keys.right?1:0)-(keys.left?1:0)+joy.x;
+ if(finaleT>0){finaleT-=dt;if(finaleT<=0)endFinale()}
+ if(mode==='play'&&!panelOpen&&!window.journalOpen&&finaleT<=0){const f=(keys.up?1:0)-(keys.down?1:0)-joy.y,r=(keys.right?1:0)-(keys.left?1:0)+joy.x;
   ix=-Math.sin(camYaw)*f+Math.cos(camYaw)*r;iz=-Math.cos(camYaw)*f-Math.sin(camYaw)*r;run=keys.run||Math.hypot(joy.x,joy.y)>.95}
  else if(mode==='preview'){if(wait>0)wait-=dt;else{const [tx,tz]=WP[wi],dx=tx-pos.x,dz=tz-pos.z,l=Math.hypot(dx,dz);if(l<.3){wait=wi===WP.length-1?3:1.6;if(wi===WP.length-1||wi===0)wd=-wd;wi+=wd;if(wi===4&&wd>0&&Math.random()<.6)dance=2.2}else{ix=dx/l;iz=dz/l}}}
  let il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il;il=1}
@@ -728,131 +730,47 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math
  if(headBone){headBone.getWorldPosition(hp);crown.position.set(hp.x,hp.y+.62,hp.z);crown.rotation.y=-yaw;tag.position.set(hp.x,hp.y+.62,hp.z)}
  tag.visible=mode==='play';
  sunL.position.set(pos.x+SUN.x*50,SUN.y*50+6,pos.z+SUN.z*50);sunL.target.position.set(pos.x,0,pos.z);earth.rotation.y+=dt*.006;clouds2.rotation.y+=dt*.009;belt.rotation.y+=dt*.008;for(const w of worlds)w.rotation.y+=dt*.04;sunG.rotation.y+=dt*.01;
- near=null;let best=1e9;for(const c of[...cabs,aboutSpot]){const d=Math.hypot(pos.x-c.front.x,pos.z-c.front.z),lim=c.side?1.9:2.8;if(d<lim&&d<best){best=d;near=c}}
+ near=null;let best=1e9;for(let ci=0;ci<=cabs.length;ci++){const c=ci<cabs.length?cabs[ci]:aboutSpot;const d=Math.hypot(pos.x-c.front.x,pos.z-c.front.z),lim=c.side?1.9:2.8;if(d<lim&&d<best){best=d;near=c}}
  for(const c of cabs){const on=c===near,v=visited.has(c.it.id);
   c.beam.material.opacity=damp(c.beam.material.opacity,on?1:v?.15:.6+Math.sin(time*2+c.z)*.2,5,dt);
   c.ring.material.opacity=damp(c.ring.material.opacity,on?1:v?.22:.42,6,dt);
   c.t.rotation.y+=dt*(on?1.2:.45);c.beam.rotation.y+=dt*.7;c.card.lookAt(camera.position.x,c.card.position.y,camera.position.z);{const d=camera.position.distanceTo(c.card.position);c.card.material.opacity=Math.max(0,Math.min(1,(26-d)/8,(d-3)/2.5))*(on?1:.9)}c.card.material.color.setScalar(v?.75:1);c.t.position.y=1.53+(on?.12:0)+Math.sin(time*1.6+c.z)*.03;c.bn.rotation.z=Math.sin(time*.9+c.z)*.015;{const cl=c.bn.children.find(o=>o.userData.base);if(cl&&camera.position.distanceTo(c.center)<40){const ps=cl.geometry.attributes.position,bs=cl.userData.base,ph=cl.userData.ph;for(let i=0;i<ps.count;i++){const x=bs[i*3],yy=bs[i*3+1],d=(1.95-yy)/3.9;ps.setZ(i,(Math.sin(time*2.1+x*2.2+yy*1.4+ph)*.11+Math.sin(time*3.4+yy*2.6+ph)*.04)*d*d);ps.setX(i,x+Math.sin(time*1.7+yy*1.9+ph)*.02*d)}ps.needsUpdate=true;cl.geometry.computeVertexNormals()}}}
  grand.rotation.y=time*.25;grand.position.y=GY+Math.sin(time*1.1)*.1;halo.material.opacity=.55+Math.sin(time*1.2)*.15;coreMat.uniforms.t.value=time;helix.rotation.y=-time*.15;for(const k of gyro)k.g.rotateOnAxis(k.ax,dt*k.sp);
  sunMat.uniforms.t.value=time;corona.material.uniforms.t.value=time;corona.quaternion.copy(camera.quaternion);
- for(const b of braziers){b.ph+=dt;const f=b.fl[0];f.material.uniforms.t.value=time;const wp=f.getWorldPosition(new THREE.Vector3());f.rotation.y=Math.atan2(camera.position.x-wp.x,camera.position.z-wp.z);
+ for(const b of braziers){b.ph+=dt;const f=b.fl[0];f.material.uniforms.t.value=time;const wp=f.getWorldPosition(_wp);f.rotation.y=Math.atan2(camera.position.x-wp.x,camera.position.z-wp.z);
   const ep=b.em.geometry.attributes.position;b.es.forEach((e,i)=>{e.y+=dt*e.s*.9;if(e.y>2.4){e.y=0;e.x=(Math.random()-.5)*.5;e.z=(Math.random()-.5)*.5}ep.setXYZ(i,e.x+Math.sin(time*3+i)*.08*e.y,2.45+e.y,e.z+Math.cos(time*2.6+i)*.08*e.y)});ep.needsUpdate=true;
   b.pl.intensity=9+Math.sin(b.ph*13)*1.5+Math.random()*1.5}
  for(const c of clouds){c.s.position.x+=c.v*dt;if(c.s.position.x>260)c.s.position.x=-260}
  for(const d of doves){d.a+=d.sp*dt;d.g.position.set(Math.cos(d.a)*d.r,d.h+Math.sin(time+d.r)*.8,d.cz+Math.sin(d.a)*d.r*1.6);d.g.rotation.y=-d.a+(d.sp>0?0:Math.PI);d.g.rotation.z=d.sp>0?-.25:.25;const f=Math.sin(time*9+d.r)*.7;d.wl.rotation.z=f;d.wr.rotation.z=-f}
  {const a=motes.geometry.attributes.position;for(let i=0;i<a.count;i++){let yy=a.getY(i)+dt*.25;if(yy>16)yy=0;a.setY(i,yy)}a.needsUpdate=true}
  const pr=$('prompt');if(mode==='play'&&near&&!panelOpen){pr.hidden=false;const tx=(matchMedia('(pointer:coarse)').matches?'Tap':'Press E')+' · '+(near.it.id==='about'?'About Deokho':near.it.short);if(pr.textContent!==tx)pr.textContent=tx}else pr.hidden=true;
- // camera
+ // camera: a framed third-person rig. Pitch is limited, the camera comes closer and widens when you look up,
+ // jumps are followed softly, and it always aims through the knight so he never leaves the frame.
  let D=camDist,pch=camPitch,cy=camYaw;
  if(mode==='preview'){cy=Math.sin(time*.06)*.5;pch=.34+Math.sin(time*.11)*.05;D=11}
- if(pch<0)D*=1+pch*.35;
- const tgt=new THREE.Vector3(pos.x,gy+1.5+y*.5,pos.z);
- const off=new THREE.Vector3(Math.sin(cy)*Math.cos(pch),Math.sin(pch),Math.cos(cy)*Math.cos(pch));
- const want=tgt.clone().addScaledVector(off,D);want.y=Math.max(want.y,gy+.35);
- if(mode==='play'){const dv=want.clone().sub(tgt),ln=dv.length();dv.divideScalar(ln);camRay.set(tgt,dv);camRay.far=ln;const hd=camHit(tgt,dv,ln);if(hd<ln)want.copy(tgt).addScaledVector(dv,Math.max(.7,hd-.35))}
- const aim=tgt.clone().addScaledVector(off,-12);if(pch<0)aim.y+=(-pch)*6;
- if(camSnap){camera.position.copy(want);look.copy(aim);camSnap=false}else{camera.position.lerp(want,1-Math.exp(-(mode==='play'?(intro>0?1.4:20):3)*dt));if(intro>0)intro-=dt;look.lerp(aim,1-Math.exp(-(intro>0?2:18)*dt))}
+ const low=Math.max(0,-pch);D*=1-low*.55;
+ camTY=damp(camTY,gy+y*.55,(grounded&&y<.01)?9:3.2,dt);
+ const tgt=_tgt.set(pos.x,camTY+1.45,pos.z);
+ const off=_off.set(Math.sin(cy)*Math.cos(pch),Math.sin(pch),Math.cos(cy)*Math.cos(pch));
+ const want=_want.copy(tgt).addScaledVector(off,D);if(want.y<gy+.3)want.y=gy+.3;
+ if(mode==='play'){const dv=_dv.copy(want).sub(tgt),ln=dv.length();dv.divideScalar(ln);const hd=camHit(tgt,dv,ln);if(hd<ln)want.copy(tgt).addScaledVector(dv,Math.max(1.3,hd-.35))}
+ const aim=_aim.copy(tgt).sub(want).normalize().multiplyScalar(12).add(tgt);aim.y+=low*2.4;
+ let camRate=16;
+ if(finaleT>0&&mode==='play'){const k=1-finaleT/6,a=finaleA+k*1.6;want.set(Math.sin(a)*(15-k*3),GY+2.6-k*1.4,AZ+Math.cos(a)*(15-k*3));aim.set(0,GY-.2,AZ);camRate=2.4;for(const g of gyro)g.g.rotateOnAxis(g.ax,dt*g.sp*(2+k*6));halo.material.opacity=.7+k*.3;halo.scale.setScalar(9+k*5)}
+ else if(panelOpen&&near&&near.t){near.t.getWorldPosition(_ip);const bx=near.front.x-_ip.x,bz=near.front.z-_ip.z,l=Math.hypot(bx,bz)||1,ang=Math.atan2(bx/l,bz/l)+.65;
+  want.set(_ip.x+Math.sin(ang)*2.35,_ip.y+.7,_ip.z+Math.cos(ang)*2.35);const fx=_ip.x-want.x,fz=_ip.z-want.z,fl=Math.hypot(fx,fz)||1;aim.set(_ip.x-fz/fl*.72,_ip.y-.05,_ip.z+fx/fl*.72);camRate=4}
+ {const fv=baseFov+low*12;if(Math.abs(camera.fov-fv)>.02){camera.fov=damp(camera.fov,fv,6,dt);camera.updateProjectionMatrix()}}
+ if(camSnap){camera.position.copy(want);look.copy(aim);camSnap=false}else{camera.position.lerp(want,1-Math.exp(-(mode==='play'?(intro>0?1.4:camRate):3)*dt));if(intro>0)intro-=dt;look.lerp(aim,1-Math.exp(-(intro>0?2:camRate)*dt))}
  camera.lookAt(look);sky.position.copy(camera.position);
- {const sp=sunG.position.clone().project(camera);const on=sp.z<1&&Math.abs(sp.x)<1.05&&Math.abs(sp.y)<1.05;rays.uniforms.sun.value.set(sp.x*.5+.5,sp.y*.5+.5);rays.uniforms.vis.value=damp(rays.uniforms.vis.value,on?Math.max(0,1-Math.max(Math.abs(sp.x),Math.abs(sp.y))*.6):0,4,dt)}
+ {const sp=_sp.copy(sunG.position).project(camera);const on=sp.z<1&&Math.abs(sp.x)<1.05&&Math.abs(sp.y)<1.05;rays.uniforms.sun.value.set(sp.x*.5+.5,sp.y*.5+.5);rays.uniforms.vis.value=damp(rays.uniforms.vis.value,on?Math.max(0,1-Math.max(Math.abs(sp.x),Math.abs(sp.y))*.6):0,4,dt)}
  if(confT>0){confT-=dt;for(let i=0;i<CN;i++){const c=cd[i];c.v.y-=5*dt;c.v.multiplyScalar(.985);c.p.addScaledVector(c.v,dt);if(c.p.y<.03&&c.p.y>-50){c.p.y=.03;c.v.set(0,0,0)}c.r.set(c.r.x+c.w*dt,c.r.y+c.w*.7*dt,0);dummy.position.copy(c.p);dummy.rotation.copy(c.r);dummy.updateMatrix();conf.setMatrixAt(i,dummy.matrix)}conf.instanceMatrix.needsUpdate=true;if(confT<=0)conf.visible=false}
  grade.uniforms.t.value=time%10;for(const f of tickers)f(dt,time);
  twinkle.material.uniforms.t.value=time;twinkle.position.copy(camera.position);
  for(const m of meteors){m.t-=dt;const ps=m.l.geometry.attributes.position;if(m.t<=0&&m.t>-1.4){if(!m.on){m.on=1;m.p.set((Math.random()-.5)*500,120+Math.random()*160,-200-Math.random()*250);m.v.set(-(80+Math.random()*120)*(Math.random()<.5?1:-1),-60-Math.random()*60,(Math.random()-.5)*60)}
-  m.p.addScaledVector(m.v,dt);const tail=m.p.clone().addScaledVector(m.v,-.18);ps.setXYZ(0,m.p.x,m.p.y,m.p.z);ps.setXYZ(1,tail.x,tail.y,tail.z);ps.needsUpdate=true;m.l.material.opacity=Math.sin((-m.t)/1.4*Math.PI)}
+  m.p.addScaledVector(m.v,dt);const tail=_tl.copy(m.p).addScaledVector(m.v,-.18);ps.setXYZ(0,m.p.x,m.p.y,m.p.z);ps.setXYZ(1,tail.x,tail.y,tail.z);ps.needsUpdate=true;m.l.material.opacity=Math.sin((-m.t)/1.4*Math.PI)}
   else if(m.t<=-1.4){m.on=0;m.l.material.opacity=0;m.t=3+Math.random()*9}}
  TESTR?renderer.render(scene,camera):composer.render()}
 camSnap=true;frame();
-/* ================= open world: floating islands + stepping stones ================= */
-const ISL=[];
-const islandTopM=new THREE.MeshStandardMaterial({color:0xf2ebdf,map:stoneT('stone_diff.jpg',1,3,3),normalMap:stoneT('stone_nor.jpg',0,3,3),roughnessMap:stoneT('stone_rough.jpg',0,3,3),roughness:.75,normalScale:new THREE.Vector2(.8,.8)});
-function rockCone(r,depth,seg=18){const g=new THREE.ConeGeometry(r,depth,seg,6,true);const p=g.attributes.position,v=new THREE.Vector3();
- for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const k=(v.y+depth/2)/depth;if(k<.97){const n=1+(Math.sin(v.x*1.7+v.z*.9)*.5+Math.sin(v.z*2.3-v.y*.8)*.5)*.16+(Math.random()-.5)*.12;v.x*=n;v.z*=n;v.y+=(Math.random()-.5)*depth*.04}p.setXYZ(i,v.x,v.y,v.z)}
- g.rotateX(Math.PI);g.computeVertexNormals();return g}
-function island(name,x,z,r,top,desc){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const disk=add(g,CY(r,r*.98,.7,72),islandTopM,0,top-.35);disk.receiveShadow=disk.castShadow=true;
- add(g,new THREE.TorusGeometry(r+.02,.06,8,120),M.gold,0,top-.02,0,Math.PI/2);
- const rk=add(g,rockCone(r*1.02,r*1.9),M.rock,0,top-.7-r*.95);rk.castShadow=true;
- SURF.push({t:'c',x,z,r:r-.05,top});const I={name,x,z,r,top,desc,g,found:false};ISL.push(I);return I}
-// stepping stones (instanced: marble slab + rock underside)
-const STONES=[];function stone(x,z,top,s=2.6){STONES.push([x,z,top,s]);SURF.push({t:'b',x,z,hw:s/2,hd:s/2,top})}
-function buildStones(){const n=STONES.length,o=new THREE.Object3D();
- const slab=new THREE.InstancedMesh(BX(1,.36,1),islandTopM,n),edge=new THREE.InstancedMesh(BX(1.03,.05,1.03),M.gold,n),rock=new THREE.InstancedMesh(rockCone(.72,1.9,9),M.rock,n);
- STONES.forEach(([x,z,top,s],i)=>{o.rotation.set(0,(i*1.37)%1*.5-.25,0);o.position.set(x,top-.18,z);o.scale.set(s,1,s);o.updateMatrix();slab.setMatrixAt(i,o.matrix);
-  o.position.set(x,top-.02,z);o.updateMatrix();edge.setMatrixAt(i,o.matrix);o.position.set(x,top-.36-.95*s*.9,z);o.scale.set(s,s*.9,s);o.updateMatrix();rock.setMatrixAt(i,o.matrix)});
- for(const m of[slab,edge,rock]){m.castShadow=m.receiveShadow=true;scene.add(m)}}
-function path(x0,z0,x1,z1,t0,t1,n){for(let i=1;i<=n;i++){const k=i/(n+1);stone(x0+(x1-x0)*k,z0+(z1-z0)*k,t0+(t1-t0)*k)}}
-
-// 1) Observatory Isle (east)
-const obs=island('Observatory Isle',60,-8,9,2.6,'A brass telescope aimed at Saturn');
-path(HX-.6,-8,60-9,-8,.2,2.4,5);
-{const g=obs.g,T0=obs.top;for(let i=0;i<3;i++){const a=i*2.094;add(g,CY(.06,.08,2.9,10),M.gold,Math.cos(a)*.75,T0+1.35,Math.sin(a)*.75,Math.sin(a)*.27,0,-Math.cos(a)*.27).castShadow=true}
- const tube=new THREE.Group();tube.position.set(0,T0+2.75,0);tube.rotation.set(0,-.7,-.75);g.add(tube);
- add(tube,CY(.34,.28,4.2,32),M.gold,0,.6).castShadow=true;add(tube,CY(.4,.4,.5,32),M.dark,0,2.65);add(tube,CY(.12,.12,.6,16),M.dark,0,-1.75);
- for(const yy of[-.8,.6,1.9])add(tube,new THREE.TorusGeometry(.35,.04,8,40),M.gold,0,yy,0,Math.PI/2);
- add(g,new THREE.TorusGeometry(2.6,.05,8,90),M.gold,4.5,T0+2.2,2,1.1,.4,0);add(g,new THREE.TorusGeometry(2.1,.04,8,90),M.gold,4.5,T0+2.2,2,.2,1.2,0);add(g,SP(.35),M.gold,4.5,T0+2.2,2);add(g,CY(.08,.1,2.2,12),M.gold,4.5,T0+1.1,2);
- add(g,BX(3,.45,.9),M.marble,-4,T0+.45,3);add(g,BX(.5,.45,.7),M.marble,-5.1,T0+.22,3);add(g,BX(.5,.45,.7),M.marble,-2.9,T0+.22,3);
- colliders.push([60,-8,1.1],[64.5,-6,.6],[56,-5,1.7,T0+.68])}
-
-// 2) Ruins Isle (west): broken columns of an older temple
-const ruins=island('Isle of Ruins',-62,-22,11.5,1.6,'What remains of the first hall');
-path(-HX+.6,-20,-62+11.5,-21,.2,1.5,5);
-{const g=ruins.g,T0=ruins.top;const spots=[[-4,-4,6.8],[4,-4,2.4],[-4,4,6.8],[4,4,1.3],[0,-7,3.6],[7,0,4.4]];
- for(const [x,z,h] of spots){add(g,BX(1.6,.28,1.6),M.marble,x,T0+.14,z).castShadow=true;const c=add(g,fluted(h),M.col,x,T0+.28+h/2,z);c.castShadow=c.receiveShadow=true;colliders.push([-62+x,-22+z,.75])}
- add(g,BX(1.5,.8,9.6),M.marble,-4,T0+7.5,0).castShadow=true;// lintel across the two tall ones
- const fall=add(g,fluted(4.5),M.col,1.5,T0+.6,7,Math.PI/2,0,.6);fall.castShadow=true;colliders.push([-60.5,-15,1.2,T0+1.1]);SURF.push({t:'c',x:-60.5,z:-15,r:.9,top:T0+1.15});
- for(let i=0;i<9;i++){const s=.3+Math.random()*.5;add(g,BX(s*1.4,s,s),M.marble,(Math.random()-.5)*15,T0+s/2,(Math.random()-.5)*15,0,Math.random()*3,0).castShadow=true}}
-
-// 3) The Summit (behind the monument): a spiral of stones up to an obelisk
-const SZ=AZ-40,summit=island('The Summit',0,SZ,7,8.4,'The highest point in this world');
-{const R=10.2,zs=SZ+R;const lead=4;for(let i=1;i<=lead;i++)stone(0,ZB+(zs-ZB)*i/(lead+1),.45*i);
- for(let i=0;i<10;i++){const a=i*.32,t=2.3+i*.62;stone(Math.sin(a)*R,SZ+Math.cos(a)*R,t)}
- const g=summit.g,T0=summit.top;const ob=add(g,new THREE.CylinderGeometry(.55,1.05,7,4,1),new THREE.MeshStandardMaterial({color:0x2a2724,roughness:.55,metalness:.2,normalMap:stoneT('stone_nor.jpg',0,1,3),envMapIntensity:1.2}),0,T0+3.5,0,0,Math.PI/4);ob.castShadow=true;
- add(g,new THREE.ConeGeometry(.55*1.0,.9,4),M.gold,0,T0+7.45,0,0,Math.PI/4);
- const runeM=new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,1.5,.6)});for(let i=0;i<4;i++){const a=i*Math.PI/2;for(let k=0;k<5;k++)add(g,BX(.16,.42,.02),runeM,Math.sin(a)*(.98-k*.06)*.72,T0+1.2+k*1.05,Math.cos(a)*(.98-k*.06)*.72,0,a,0)}
- const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:new THREE.Color(1.8,1.3,.6),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));halo.scale.setScalar(3.2);halo.position.set(0,T0+8.2,0);g.add(halo);
- colliders.push([0,SZ,1.4])}
-
-// 4) Beacon Isle (front): a great bonfire you can see from the hall
-const beacon=island('Beacon Isle',0,ZF+27,8,.9,'A signal fire for travelers');
-path(0,ZF-.6,0,ZF+27-8,.15,.8,5);
-const bonfire=[];{const g=beacon.g,T0=beacon.top;for(let i=0;i<14;i++){const a=i/14*6.283,s=.45+Math.random()*.25;add(g,new THREE.DodecahedronGeometry(s,0),M.rock,Math.cos(a)*1.9,T0+s*.5,Math.sin(a)*1.9,Math.random()*3,Math.random()*3,0).castShadow=true}
- for(let i=0;i<6;i++){const a=i/6*3.14;add(g,CY(.12,.14,2.6,8),M.wood,0,T0+.35,0,Math.PI/2-.25,a,0)}
- for(let i=0;i<3;i++){const f=new THREE.Mesh(flameGeo,flameMat.clone());f.material.uniforms.seed.value=i*3.7+1;f.scale.set(3-i*.45,3.3-i*.4,1);f.position.set((i-1)*.35,T0+.05,(i-1)*.2);f.raycast=()=>{};g.add(f);bonfire.push(f)}
- const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:new THREE.Color(2,.9,.3),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.07}));glow.scale.setScalar(5);glow.position.set(0,T0+1.6,0);g.add(glow);
- colliders.push([0,ZF+27,2.2])}
-buildStones();
-
-// discovery
-ACH.push(['explorer','Wayfarer','Found all four floating islands']);refreshHud();
-tickers.push((dt,t)=>{for(const f of bonfire){f.material.uniforms.t.value=t;const wp=f.getWorldPosition(_tw);f.rotation.y=Math.atan2(camera.position.x-wp.x,camera.position.z-wp.z)}
- if(mode!=='play'||!grounded)return;for(const I of ISL){if(I.found)continue;if(Math.abs(gy-I.top)<.05&&Math.hypot(pos.x-I.x,pos.z-I.z)<I.r){I.found=true;sayToast('Discovered: '+I.name,I.desc);tone(523,.25,'sine',.05);tone(784,.35,'sine',.05,.15);if(ISL.every(i=>i.found))unlock('explorer')}}});
-const _tw=new THREE.Vector3();
-window.__isl=ISL;
-
-/* ---------- star shards: collectibles that reward exploring ---------- */
-const SHARDS=[[-5.2,-3,1.55],[5.2,-15,1.52],[0,AZ-4.5,.9],[-27,13,0],[64.5,-12,2.6],[40.2,-8,1.3],[-60.5,-15,2.75],[-66,-26,1.6],[2.6,SZ-2.2,8.4],[Math.sin(1.6)*10.2,SZ+Math.cos(1.6)*10.2,2.3+5*.62],[5,ZF+29,.9],[0,ZF-.6+19.6*3/6,.15+.65*.5]];
-const shardGeo=new THREE.OctahedronGeometry(.22,0),shardMat=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:new THREE.Color(1.6,1.15,.5),metalness:.3,roughness:.2});
-const shards=SHARDS.map(([x,z,top],i)=>{const m=new THREE.Mesh(shardGeo,shardMat);m.position.set(x,top+1.05,z);m.castShadow=true;scene.add(m);
- const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:new THREE.Color(1.5,1.1,.5),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6}));h.scale.setScalar(1.1);m.add(h);return {m,x,z,top,ph:i*1.7,got:false}});
-let shardN=0;ACH.push(['shards','Stargazer',`Collected all ${SHARDS.length} star shards`]);refreshHud();
-$('acnt').closest('.pill').insertAdjacentHTML('afterend',`<span class="pill">Star shards <b id="scnt">0/${SHARDS.length}</b></span>`);
-tickers.push((dt,t)=>{const feet=gy+y;for(const s of shards){if(s.got)continue;s.m.rotation.y+=dt*1.6;s.m.position.y=s.top+1.05+Math.sin(t*2+s.ph)*.12;
-  if(mode==='play'&&Math.hypot(pos.x-s.x,pos.z-s.z)<1.25&&Math.abs(feet-s.top)<1.6){s.got=true;s.m.visible=false;shardN++;$('scnt').textContent=`${shardN}/${SHARDS.length}`;
-   tone(988,.12,'triangle',.05);tone(1319,.25,'triangle',.05,.09);try{for(let i=0;i<24;i++){const a=Math.random()*6.283,v=1.5+Math.random()*2;emit(s.x,s.top+1.05,s.z,Math.cos(a)*v,1+Math.random()*2,Math.sin(a)*v,[2,1.5,.6],.08,.01,.6,3,2)}}catch(e){}
-   if(shardN===SHARDS.length)unlock('shards');else sayToast(`Star shard ${shardN}/${SHARDS.length}`,'A fragment of starlight')}}});
-
-/* ---------- the telescope: press E on Observatory Isle ---------- */
-let scopeT=0,scopeFov=0;const scopeEye=new THREE.Vector3(60.9,obs.top+2.9,-7.2);
-const scopeOv=document.createElement('div');scopeOv.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(circle at 50% 50%,transparent 0 33vmin,rgba(0,0,0,.92) 34.5vmin);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9vh;color:#ecd9a8;font:600 18px Cinzel,serif;letter-spacing:.08em;text-shadow:0 2px 8px #000';
-scopeOv.innerHTML='<div style="text-align:center">SATURN<div style="font:400 13px Roboto,sans-serif;letter-spacing:0;opacity:.8;margin-top:6px">About 1.4 billion km from the Sun · 146 known moons · rings 280,000 km wide</div></div>';host.appendChild(scopeOv);
-const nearScope=()=>mode==='play'&&Math.abs(gy-obs.top)<.1&&Math.hypot(pos.x-60,pos.z-(-8))<2.6;
-addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&nearScope()&&!panelOpen&&scopeT<=0){scopeT=7;scopeFov=camera.fov;scopeOv.style.opacity=1;{const h=$('help');if(h)h.style.opacity=0}tone(660,.2,'sine',.04);if(!got.has('scope'))unlock('scope')}});
-ACH.push(['scope','Astronomer','Looked through the observatory telescope']);refreshHud();
-tickers.push((dt,t)=>{const pr=$('prompt');
- if(scopeT>0){scopeT-=dt;const moving=keys.up||keys.down||keys.left||keys.right;if(moving)scopeT=Math.min(scopeT,.01);
-  camera.position.copy(scopeEye);camera.lookAt(satG.position);camera.fov=27;camera.updateProjectionMatrix();if(pr)pr.hidden=true;
-  if(scopeT<=0){scopeOv.style.opacity=0;camera.fov=scopeFov||48;camera.updateProjectionMatrix();camSnap=true}}
- else if(nearScope()&&!panelOpen&&pr){pr.hidden=false;const tx='Press E · Look through the telescope';if(pr.textContent!==tx)pr.textContent=tx}});
 
 /* ================= world extras, gear rewards, combat ================= */
 // --- side rails along the island edges, with gateways where stone paths lead out
@@ -926,7 +844,7 @@ const trMat=new THREE.ShaderMaterial({uniforms:{col:{value:new THREE.Color(2.6,1
 const trail=new THREE.Mesh(trGeo,trMat);trail.frustumCulled=false;trail.renderOrder=5;trail.raycast=()=>{};scene.add(trail);
 let trI=0,trHold=0,trInit=false;
 const COL={gold:[1.9,1.25,.42],white:[1.6,1.5,1.3],cyan:[.45,1.15,2.4],fire:[2.3,.85,.2],ash:[.2,.17,.14]};
-const trCol=c=>trMat.uniforms.col.value.setRGB(c[0],c[1],c[2]);
+const _tc=[0,0,0];const trCol=c=>trMat.uniforms.col.value.setRGB(c[0],c[1],c[2]);
 
 // --- pooled mesh effects (created once, so nothing compiles mid-fight)
 const VS=`varying vec2 vUv;varying vec3 vP;void main(){vUv=uv;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -1034,7 +952,7 @@ tickers.push((dt,t)=>{
   if(!trInit){for(let i=0;i<TN;i++){trP.set([bladeA.x,bladeA.y,bladeA.z,bladeB.x,bladeB.y,bladeB.z],i*6)}trInit=true}
   trP.copyWithin(6,0,(TN-1)*6);trP.set([bladeA.x,bladeA.y,bladeA.z,bladeB.x,bladeB.y,bladeB.z],0);
   trail.visible=trI>.01;if(trail.visible){trPA.needsUpdate=true;trMat.uniforms.I.value=trI;trMat.uniforms.t.value=t;
-   if(trI>.5&&Math.random()<.7)emit(bladeB.x,bladeB.y,bladeB.z,(Math.random()-.5),(Math.random()-.5)+.5,(Math.random()-.5),[trMat.uniforms.col.value.r,trMat.uniforms.col.value.g,trMat.uniforms.col.value.b],.07,.01,.35,-1,2)}}
+   if(trI>.5&&Math.random()<.7){const cv=trMat.uniforms.col.value;_tc[0]=cv.r;_tc[1]=cv.g;_tc[2]=cv.b;emit(bladeB.x,bladeB.y,bladeB.z,(Math.random()-.5),(Math.random()-.5)+.5,(Math.random()-.5),_tc,.07,.01,.35,-1,2)}}}
  // particles
  if(pLive){let any=0;for(let i=0;i<PN;i++){if(pL[i]>=pM[i]){if(pAl[i]!==0){pAl[i]=0;any=1}continue}any=1;pL[i]+=dt;const k=Math.min(1,pL[i]/pM[i]),dr=Math.exp(-pD[i]*dt),j=i*3;
   pV[j]*=dr;pV[j+1]=pV[j+1]*dr-pG[i]*dt;pV[j+2]*=dr;pP[j]+=pV[j]*dt;pP[j+1]+=pV[j+1]*dt;pP[j+2]+=pV[j+2]*dt;
