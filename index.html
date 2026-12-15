@@ -93,7 +93,7 @@ footer button:focus-visible{outline:2px solid var(--gold)}
  $('xp').innerHTML=D.sorted.map(it=>`<article class="card" id="c-${esc(it.id)}"><button aria-expanded="false" data-id="${esc(it.id)}"><span class="t">${esc(it.title)}</span><span class="o">${esc(it.org)}</span><span class="w">${esc(it.when)}</span></button>
   <div class="body"><div><ul>${it.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${it.tags.length?`<div class="tags">${it.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${(it.links||[]).map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join(' ')}</div></div></article>`).join('');
  window.UI={open:null,select(id,fromScene){const was=UI.open;document.querySelectorAll('.card').forEach(c=>{const on=c.id==='c-'+id&&was!==id;c.classList.toggle('on',on);c.firstElementChild.setAttribute('aria-expanded',on)});
-   UI.open=was===id?null:id;if(UI.open&&fromScene){const c=$('c-'+id);if(c)setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'nearest'}),60)}if(UI.onSelect)UI.onSelect(UI.open)}};
+   UI.open=was===id?null:id;if(UI.open==='about')$('side').scrollTo({top:0,behavior:'smooth'});if(UI.open&&fromScene){const c=$('c-'+id);if(c)setTimeout(()=>c.scrollIntoView({behavior:'smooth',block:'nearest'}),60)}if(UI.onSelect)UI.onSelect(UI.open)}};
  $('xp').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)UI.select(b.dataset.id)});
 })();
 </script>
@@ -275,7 +275,6 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.open)UI.select(UI.open)})
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function pick(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
  const objs=hit.map(h=>h.obj);const i=ray.intersectObjects(objs,true)[0];if(!i)return null;let o=i.object;while(o&&!o.userData.hit)o=o.parent;return o?o.userData.hit:null}
-window.__desk={pickAt:(x,y)=>{const h=pick({clientX:x,clientY:y});return h?h.id:null},cam:()=>[camera.position.x,camera.position.y,camera.position.z,camera.view&&camera.view.offsetX]};
 renderer.domElement.addEventListener('pointermove',e=>{const r=renderer.domElement.getBoundingClientRect();mx=(e.clientX-r.left)/r.width*2-1;my=(e.clientY-r.top)/r.height*2-1;
  if(e.pointerType==='mouse'){const h=pick(e);if(h!==hov){if(hov)hov.el.classList.remove('lit');hov=h;if(hov)hov.el.classList.add('lit');renderer.domElement.style.cursor=hov?'pointer':''}}});
 renderer.domElement.addEventListener('click',e=>{const h=pick(e);if(h)choose(h.id,true);else if(UI.open)UI.select(UI.open)});
@@ -303,7 +302,7 @@ renderer.compile(scene,camera);
 $('load').style.opacity=0;setTimeout(()=>$('load').remove(),1000);setTimeout(()=>{if(!UI.open)hint.style.opacity=1},1500);setTimeout(()=>hint.style.opacity=0,9000);
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);t+=dt;f++;
  // camera: glide to the target, with a gentle mouse parallax on the overview
- const par=sel?.25:1;_p.set(mx*.09*par,-my*.045*par,0);
+ const par=sel?.2:1;_p.set(mx*.045*par,-my*.022*par,0);
  const k=1-Math.exp(-(sel?6:5)*dt);cam.pos.lerp(_p.add(want.pos),k);cam.look.lerp(want.look,k);camera.position.copy(cam.pos);camera.lookAt(cam.look);
  // hover glow
  for(const h of hit){const on=h===hov||h===sel,e=on?.08:0;for(const m of h.mats){if(!m.emissive)continue;if(!m.userData.e0){m.userData.e0=m.emissive.clone();m.userData.ei0=m.emissiveIntensity}const tg=on?1:0;m.userData.k=(m.userData.k||0)+(tg-(m.userData.k||0))*Math.min(1,dt*8);
