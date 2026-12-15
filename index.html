@@ -825,6 +825,7 @@ ACH.push(['explorer','Wayfarer','Found all four floating islands']);refreshHud()
 tickers.push((dt,t)=>{for(const f of bonfire){f.material.uniforms.t.value=t;const wp=f.getWorldPosition(_tw);f.rotation.y=Math.atan2(camera.position.x-wp.x,camera.position.z-wp.z)}
  if(mode!=='play'||!grounded)return;for(const I of ISL){if(I.found)continue;if(Math.abs(gy-I.top)<.05&&Math.hypot(pos.x-I.x,pos.z-I.z)<I.r){I.found=true;sayToast('Discovered: '+I.name,I.desc);tone(523,.25,'sine',.05);tone(784,.35,'sine',.05,.15);if(ISL.every(i=>i.found))unlock('explorer')}}});
 const _tw=new THREE.Vector3();
+window.__isl=ISL;
 
 /* ================= world extras, gear rewards, combat ================= */
 // --- side rails along the island edges (instanced posts + gold rail)
