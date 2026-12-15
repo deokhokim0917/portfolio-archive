@@ -275,6 +275,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.open)UI.select(UI.open)})
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function pick(e){const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);
  const objs=hit.map(h=>h.obj);const i=ray.intersectObjects(objs,true)[0];if(!i)return null;let o=i.object;while(o&&!o.userData.hit)o=o.parent;return o?o.userData.hit:null}
+window.__desk={pickAt:(x,y)=>{const h=pick({clientX:x,clientY:y});return h?h.id:null},cam:()=>[camera.position.x,camera.position.y,camera.position.z,camera.view&&camera.view.offsetX]};
 renderer.domElement.addEventListener('pointermove',e=>{const r=renderer.domElement.getBoundingClientRect();mx=(e.clientX-r.left)/r.width*2-1;my=(e.clientY-r.top)/r.height*2-1;
  if(e.pointerType==='mouse'){const h=pick(e);if(h!==hov){if(hov)hov.el.classList.remove('lit');hov=h;if(hov)hov.el.classList.add('lit');renderer.domElement.style.cursor=hov?'pointer':''}}});
 renderer.domElement.addEventListener('click',e=>{const h=pick(e);if(h)choose(h.id,true);else if(UI.open)UI.select(UI.open)});
