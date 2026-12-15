@@ -703,7 +703,7 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math
  if(mode==='play'&&il>.1&&helpShown){helpShown=false;setTimeout(()=>{$('help').style.opacity=0},1500)}
  let tDiff=0;if(il>.1&&dance<=0&&atkLock<=0){const ty=Math.atan2(ix,iz);tDiff=Math.atan2(Math.sin(ty-yaw),Math.cos(ty-yaw));const ad=Math.abs(tDiff),st=Math.sign(tDiff)*Math.min(ad,Math.max(6*dt,ad*(1-Math.exp(-10*dt))));yaw+=st;turnRate=st/Math.max(dt,1e-4)}else turnRate*=Math.exp(-8*dt);
  const spd=dance>0?0:(run?RUN:WALK*(mode==='preview'?.9:1.15))*il*(atkLock>0?.15:1)*(.25+.75*Math.max(0,Math.cos(tDiff)));
- {const rt=il>.1?8:12;vel.x=damp(vel.x,ix&&il?ix/il*spd:0,rt,dt);vel.z=damp(vel.z,iz&&il?iz/il*spd:0,rt,dt)}pos.x+=vel.x*dt;pos.z+=vel.z*dt;collide();
+ {const rt=grounded?(il>.1?8:12):5,sA=grounded?spd:Math.min(spd,4.3);vel.x=damp(vel.x,ix&&il?ix/il*sA:0,rt,dt);vel.z=damp(vel.z,iz&&il?iz/il*sA:0,rt,dt)}pos.x+=vel.x*dt;pos.z+=vel.z*dt;collide();
  const sp=Math.hypot(vel.x,vel.z);
  if(il>.1);
  else if(mode==='preview'&&wait>0&&dance<=0){const c=cabs.find(c=>Math.abs(c.z-pos.z)<.8&&Math.sign(c.side)===Math.sign(pos.x));yaw=angLerp(yaw,c?Math.atan2(c.side,0):Math.PI,1-Math.exp(-4*dt))}
@@ -784,7 +784,7 @@ function path(x0,z0,x1,z1,t0,t1,n){for(let i=1;i<=n;i++){const k=i/(n+1);stone(x
 
 // 1) Observatory Isle (east)
 const obs=island('Observatory Isle',60,-8,9,2.6,'A brass telescope aimed at Saturn');
-path(HX-1.6,-8,60-9,-8,.2,2.4,6);
+path(HX-.6,-8,60-9,-8,.2,2.4,5);
 {const g=obs.g,T0=obs.top;for(let i=0;i<3;i++){const a=i*2.094;add(g,CY(.06,.08,2.9,10),M.gold,Math.cos(a)*.75,T0+1.35,Math.sin(a)*.75,Math.sin(a)*.27,0,-Math.cos(a)*.27).castShadow=true}
  const tube=new THREE.Group();tube.position.set(0,T0+2.75,0);tube.rotation.set(0,-.7,-.75);g.add(tube);
  add(tube,CY(.34,.28,4.2,32),M.gold,0,.6).castShadow=true;add(tube,CY(.4,.4,.5,32),M.dark,0,2.65);add(tube,CY(.12,.12,.6,16),M.dark,0,-1.75);
@@ -795,7 +795,7 @@ path(HX-1.6,-8,60-9,-8,.2,2.4,6);
 
 // 2) Ruins Isle (west): broken columns of an older temple
 const ruins=island('Isle of Ruins',-62,-22,11.5,1.6,'What remains of the first hall');
-path(-HX+1.6,-20,-62+11.5,-21,.2,1.5,6);
+path(-HX+.6,-20,-62+11.5,-21,.2,1.5,5);
 {const g=ruins.g,T0=ruins.top;const spots=[[-4,-4,6.8],[4,-4,2.4],[-4,4,6.8],[4,4,1.3],[0,-7,3.6],[7,0,4.4]];
  for(const [x,z,h] of spots){add(g,BX(1.6,.28,1.6),M.marble,x,T0+.14,z).castShadow=true;const c=add(g,fluted(h),M.col,x,T0+.28+h/2,z);c.castShadow=c.receiveShadow=true;colliders.push([-62+x,-22+z,.75])}
  add(g,BX(1.5,.8,9.6),M.marble,-4,T0+7.5,0).castShadow=true;// lintel across the two tall ones
@@ -814,7 +814,7 @@ const SZ=AZ-40,summit=island('The Summit',0,SZ,7,8.4,'The highest point in this 
 
 // 4) Beacon Isle (front): a great bonfire you can see from the hall
 const beacon=island('Beacon Isle',0,ZF+27,8,.9,'A signal fire for travelers');
-path(0,ZF-1.6,0,ZF+27-8,.15,.8,5);
+path(0,ZF-.6,0,ZF+27-8,.15,.8,5);
 const bonfire=[];{const g=beacon.g,T0=beacon.top;for(let i=0;i<14;i++){const a=i/14*6.283,s=.45+Math.random()*.25;add(g,new THREE.DodecahedronGeometry(s,0),M.rock,Math.cos(a)*1.9,T0+s*.5,Math.sin(a)*1.9,Math.random()*3,Math.random()*3,0).castShadow=true}
  for(let i=0;i<6;i++){const a=i/6*3.14;add(g,CY(.12,.14,2.6,8),M.wood,0,T0+.35,0,Math.PI/2-.25,a,0)}
  for(let i=0;i<3;i++){const f=new THREE.Mesh(flameGeo,flameMat.clone());f.material.uniforms.seed.value=i*3.7+1;f.scale.set(3-i*.45,3.3-i*.4,1);f.position.set((i-1)*.35,T0+.05,(i-1)*.2);f.raycast=()=>{};g.add(f);bonfire.push(f)}
