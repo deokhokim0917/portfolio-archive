@@ -850,7 +850,7 @@ addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&nearScope()&&!pane
 ACH.push(['scope','Astronomer','Looked through the observatory telescope']);refreshHud();
 tickers.push((dt,t)=>{const pr=$('prompt');
  if(scopeT>0){scopeT-=dt;const moving=keys.up||keys.down||keys.left||keys.right;if(moving)scopeT=Math.min(scopeT,.01);
-  camera.position.copy(scopeEye);camera.lookAt(satG.position);camera.fov=7;camera.updateProjectionMatrix();if(pr)pr.hidden=true;
+  camera.position.copy(scopeEye);camera.lookAt(satG.position);camera.fov=27;camera.updateProjectionMatrix();if(pr)pr.hidden=true;
   if(scopeT<=0){scopeOv.style.opacity=0;camera.fov=scopeFov||48;camera.updateProjectionMatrix();camSnap=true}}
  else if(nearScope()&&!panelOpen&&pr){pr.hidden=false;const tx='Press E · Look through the telescope';if(pr.textContent!==tx)pr.textContent=tx}});
 
