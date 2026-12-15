@@ -519,7 +519,7 @@ for(const [idx,it] of DK.items.entries()){
   let fs=58;do{q.font=`600 ${fs}px ${SERIF}`}while(q.measureText(it.short.toUpperCase()).width>w-110&&--fs>20);q.fillText(it.short.toUpperCase(),w/2,h*.6);
   q.font='500 34px Roboto,sans-serif';q.fillStyle='rgba(236,194,106,.85)';q.fillText(it.when.split(' – ')[0],w/2,h*.68)},512,960),side:THREE.DoubleSide,roughness:.85,sheen:1,sheenRoughness:.6,sheenColor:new THREE.Color(0xff5a5a)}),0,-1.98,0);
  bc.userData.base=Float32Array.from(bc.geometry.attributes.position.array);bc.userData.ph=Math.random()*6;
- bc.castShadow=true;
+ bc.castShadow=true;bc.material.side=THREE.FrontSide;{const bm=bc.material.clone();bm.side=THREE.BackSide;bm.map=bc.material.map.clone();bm.map.wrapS=THREE.RepeatWrapping;bm.map.repeat.x=-1;bm.map.offset.x=1;bm.map.needsUpdate=true;const bb=new THREE.Mesh(bc.geometry,bm);bb.position.copy(bc.position);bb.raycast=()=>{};bn.add(bb)}
  cabs.push({it,g,t,beam,ring,bn,card,side:s,z,front:new THREE.Vector3(s*3.1,0,z),center:new THREE.Vector3(s*5.2,2.2,z)});
 }
 const aboutSpot={it:DK.about,front:aboutFront,center:new THREE.Vector3(0,GY,AZ),side:0};
@@ -618,8 +618,8 @@ let intro=0;
 function enter(id){const first=mode!=='play';audio();padOn();if(!id)lock();mode='play';cover.hidden=true;hud.hidden=false;
  if(first){$('help').style.opacity=1;helpShown=true;setTimeout(()=>{$('help').style.opacity=0;helpShown=false},7000)}if(id){const c=id==='about'?aboutSpot:cabs.find(c=>c.it.id===id);if(c){closePanel();teleport(c);setTimeout(()=>openPanel(c),350)}}else{pos.set(0,0,5);yaw=Math.PI;camYaw=0;camPitch=.26;camDist=6.2;intro=3.2;camera.position.set(28,22,52)}}
 window.hallEnter=enter;
-function toggleTravel(){const t=$('travel');if(t.hidden){t.innerHTML=DK.items.map((it,i)=>`<button data-go="${i}"><b>${String(i+1).padStart(2,'0')}</b> ${esc(it.short)}<small>${esc(it.when)}</small></button>`).join('')+`<button data-go="about"><b>★</b> About Deokho<small>The golden gyroscope</small></button>`;t.hidden=false;unlockMouse()}else{t.hidden=true;lock()}}
-$('travel').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;$('travel').hidden=true;if(k==='train'){pos.set(TG.x,0,TG.z+9.5);vel.set(0,0,0);yaw=Math.PI;camYaw=0;camPitch=.3;camSnap=true}else teleport(k==='about'?aboutSpot:cabs[+k]);lock()});
+function toggleTravel(){const t=$('travel');if(t.hidden){t.innerHTML=DK.items.map((it,i)=>`<button data-go="${i}"><b>${String(i+1).padStart(2,'0')}</b> ${esc(it.short)}<small>${esc(it.when)}</small></button>`).join('')+ISL.map((I,k)=>I.found?`<button data-go="i${k}"><b>⛰</b> ${esc(I.name)}<small>${esc(I.desc)}</small></button>`:'').join('')+`<button data-go="about"><b>★</b> About Deokho<small>The golden gyroscope</small></button>`;t.hidden=false;unlockMouse()}else{t.hidden=true;lock()}}
+$('travel').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;$('travel').hidden=true;if(k[0]==='i'){const I=ISL[+k.slice(1)],dx=0-I.x,dz=ZC-I.z,l=Math.hypot(dx,dz)||1;pos.set(I.x+dx/l*I.r*.62,0,I.z+dz/l*I.r*.62);gy=I.top;y=0;vy=0;grounded=true;vel.set(0,0,0);safeH.length=0;yaw=Math.atan2(-dx,-dz);camYaw=yaw+Math.PI;camPitch=.3;camSnap=true}else if(k==='train'){pos.set(TG.x,0,TG.z+9.5);vel.set(0,0,0);yaw=Math.PI;camYaw=0;camPitch=.3;camSnap=true}else teleport(k==='about'?aboutSpot:cabs[+k]);lock()});
 $('tbtn').onclick=toggleTravel;
 enterBtn.disabled=false;enterBtn.textContent='Start ▶';document.getElementById('bar0').style.width='100%';enterBtn.onclick=()=>enter();enterBtn.focus();
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';muted?padOff():(audio(),padOn())};
@@ -828,6 +828,31 @@ tickers.push((dt,t)=>{for(const f of bonfire){f.material.uniforms.t.value=t;cons
  if(mode!=='play'||!grounded)return;for(const I of ISL){if(I.found)continue;if(Math.abs(gy-I.top)<.05&&Math.hypot(pos.x-I.x,pos.z-I.z)<I.r){I.found=true;sayToast('Discovered: '+I.name,I.desc);tone(523,.25,'sine',.05);tone(784,.35,'sine',.05,.15);if(ISL.every(i=>i.found))unlock('explorer')}}});
 const _tw=new THREE.Vector3();
 window.__isl=ISL;
+
+/* ---------- star shards: collectibles that reward exploring ---------- */
+const SHARDS=[[-5.2,-3,1.55],[5.2,-15,1.52],[0,AZ-4.5,.9],[-27,13,0],[64.5,-12,2.6],[40.2,-8,1.3],[-60.5,-15,2.75],[-66,-26,1.6],[2.6,SZ-2.2,8.4],[Math.sin(1.6)*10.2,SZ+Math.cos(1.6)*10.2,2.3+5*.62],[5,ZF+29,.9],[0,ZF-.6+19.6*3/6,.15+.65*.5]];
+const shardGeo=new THREE.OctahedronGeometry(.22,0),shardMat=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:new THREE.Color(1.6,1.15,.5),metalness:.3,roughness:.2});
+const shards=SHARDS.map(([x,z,top],i)=>{const m=new THREE.Mesh(shardGeo,shardMat);m.position.set(x,top+1.05,z);m.castShadow=true;scene.add(m);
+ const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:new THREE.Color(1.5,1.1,.5),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6}));h.scale.setScalar(1.1);m.add(h);return {m,x,z,top,ph:i*1.7,got:false}});
+let shardN=0;ACH.push(['shards','Stargazer',`Collected all ${SHARDS.length} star shards`]);refreshHud();
+$('acnt').closest('.pill').insertAdjacentHTML('afterend',`<span class="pill">Star shards <b id="scnt">0/${SHARDS.length}</b></span>`);
+tickers.push((dt,t)=>{const feet=gy+y;for(const s of shards){if(s.got)continue;s.m.rotation.y+=dt*1.6;s.m.position.y=s.top+1.05+Math.sin(t*2+s.ph)*.12;
+  if(mode==='play'&&Math.hypot(pos.x-s.x,pos.z-s.z)<1.25&&Math.abs(feet-s.top)<1.6){s.got=true;s.m.visible=false;shardN++;$('scnt').textContent=`${shardN}/${SHARDS.length}`;
+   tone(988,.12,'triangle',.05);tone(1319,.25,'triangle',.05,.09);try{for(let i=0;i<24;i++){const a=Math.random()*6.283,v=1.5+Math.random()*2;emit(s.x,s.top+1.05,s.z,Math.cos(a)*v,1+Math.random()*2,Math.sin(a)*v,[2,1.5,.6],.08,.01,.6,3,2)}}catch(e){}
+   if(shardN===SHARDS.length)unlock('shards');else sayToast(`Star shard ${shardN}/${SHARDS.length}`,'A fragment of starlight')}}});
+
+/* ---------- the telescope: press E on Observatory Isle ---------- */
+let scopeT=0,scopeFov=0;const scopeEye=new THREE.Vector3(60.9,obs.top+2.9,-7.2);
+const scopeOv=document.createElement('div');scopeOv.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(circle at 50% 50%,transparent 0 33vmin,rgba(0,0,0,.92) 34.5vmin);z-index:5;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9vh;color:#ecd9a8;font:600 18px Cinzel,serif;letter-spacing:.08em;text-shadow:0 2px 8px #000';
+scopeOv.innerHTML='<div style="text-align:center">SATURN<div style="font:400 13px Roboto,sans-serif;letter-spacing:0;opacity:.8;margin-top:6px">About 1.4 billion km from the Sun · 146 known moons · rings 280,000 km wide</div></div>';host.appendChild(scopeOv);
+const nearScope=()=>mode==='play'&&Math.abs(gy-obs.top)<.1&&Math.hypot(pos.x-60,pos.z-(-8))<2.6;
+addEventListener('keydown',e=>{if(e.code==='KeyE'&&!e.repeat&&nearScope()&&!panelOpen&&scopeT<=0){scopeT=7;scopeFov=camera.fov;scopeOv.style.opacity=1;tone(660,.2,'sine',.04);if(!got.has('scope'))unlock('scope')}});
+ACH.push(['scope','Astronomer','Looked through the observatory telescope']);refreshHud();
+tickers.push((dt,t)=>{const pr=$('prompt');
+ if(scopeT>0){scopeT-=dt;const moving=keys.up||keys.down||keys.left||keys.right;if(moving)scopeT=Math.min(scopeT,.01);
+  camera.position.copy(scopeEye);camera.lookAt(satG.position);camera.fov=7;camera.updateProjectionMatrix();if(pr)pr.hidden=true;
+  if(scopeT<=0){scopeOv.style.opacity=0;camera.fov=scopeFov||48;camera.updateProjectionMatrix();camSnap=true}}
+ else if(nearScope()&&!panelOpen&&pr){pr.hidden=false;const tx='Press E · Look through the telescope';if(pr.textContent!==tx)pr.textContent=tx}});
 
 /* ================= world extras, gear rewards, combat ================= */
 // --- side rails along the island edges, with gateways where stone paths lead out
