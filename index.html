@@ -757,8 +757,8 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math
  const aim=_aim.copy(tgt).sub(want).normalize().multiplyScalar(12).add(tgt);aim.y+=low*2.4;
  let camRate=16;
  if(finaleT>0&&mode==='play'){const k=1-finaleT/6,a=finaleA+k*1.6;want.set(Math.sin(a)*(15-k*3),GY+2.6-k*1.4,AZ+Math.cos(a)*(15-k*3));aim.set(0,GY-.2,AZ);camRate=2.4;for(const g of gyro)g.g.rotateOnAxis(g.ax,dt*g.sp*(2+k*6));halo.material.opacity=.7+k*.3;halo.scale.setScalar(9+k*5)}
- else if(panelOpen&&near&&near.t){near.t.getWorldPosition(_ip);const bx=near.front.x-_ip.x,bz=near.front.z-_ip.z,l=Math.hypot(bx,bz)||1,ang=Math.atan2(bx/l,bz/l)+.65;
-  want.set(_ip.x+Math.sin(ang)*2.35,_ip.y+.7,_ip.z+Math.cos(ang)*2.35);const fx=_ip.x-want.x,fz=_ip.z-want.z,fl=Math.hypot(fx,fz)||1;aim.set(_ip.x-fz/fl*.72,_ip.y-.05,_ip.z+fx/fl*.72);camRate=4}
+ else if(panelOpen&&near&&near.t){near.t.getWorldPosition(_ip);const bx=near.front.x-_ip.x,bz=near.front.z-_ip.z,l=Math.hypot(bx,bz)||1,ang=Math.atan2(bx/l,bz/l)+.55;
+  want.set(_ip.x+Math.sin(ang)*3.7,_ip.y+1.15,_ip.z+Math.cos(ang)*3.7);const fx=_ip.x-want.x,fz=_ip.z-want.z,fl=Math.hypot(fx,fz)||1;aim.set(_ip.x-fz/fl*1.05,_ip.y-.25,_ip.z+fx/fl*1.05);camRate=4}
  {const fv=baseFov+low*12;if(Math.abs(camera.fov-fv)>.02){camera.fov=damp(camera.fov,fv,6,dt);camera.updateProjectionMatrix()}}
  if(camSnap){camera.position.copy(want);look.copy(aim);camSnap=false}else{camera.position.lerp(want,1-Math.exp(-(mode==='play'?(intro>0?1.4:camRate):3)*dt));if(intro>0)intro-=dt;look.lerp(aim,1-Math.exp(-(intro>0?2:camRate)*dt))}
  camera.lookAt(look);sky.position.copy(camera.position);
