@@ -16,6 +16,10 @@ a{color:var(--gold)}button{font:inherit;cursor:pointer}
 [hidden]{display:none!important}
 kbd{font:600 12px Roboto,sans-serif;background:#1d1f2b;border:1px solid #3a3d52;border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:#f3e7d3}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.tr-bar{position:absolute;top:14px;right:14px;display:flex;gap:8px;align-items:center}
+.brand{display:flex;flex-direction:column;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.6);padding:4px 6px}.brand b{font:700 22px Cinzel,serif;color:#f6e7c4;letter-spacing:.04em}.brand small{font-size:12px;color:#d9c9a8;opacity:.85}
+#obj,#toasts,.skillbar{display:none!important}#prompt{bottom:44px}#help{bottom:104px;line-height:1.9;padding:10px 18px}
+@media (max-width:700px){.brand small{display:none}.brand b{font-size:17px}.tr-bar{top:10px;right:10px;gap:6px}.tr-bar .pill{padding:6px 10px;font-size:13px;min-height:34px}}
 </style>
 </head>
 <body>
@@ -93,7 +97,7 @@ button.pill:hover{border-color:#e2b24c}
 #hall #mini{position:absolute;top:14px;right:14px;width:84px;height:272px;border-radius:10px;background:rgba(12,14,24,.7);border:1px solid rgba(255,220,170,.2)}
 #prompt{position:absolute;left:50%;bottom:108px;transform:translateX(-50%);background:linear-gradient(180deg,#f2cf7c,#b8862b);color:#24160a;border:0;border-radius:999px;padding:12px 22px;font-weight:700;font-size:16px;box-shadow:0 6px 24px rgba(0,0,0,.4);white-space:nowrap;max-width:calc(100% - 40px);overflow:hidden;text-overflow:ellipsis}
 #help{position:absolute;left:50%;bottom:170px;transform:translateX(-50%);max-width:calc(100% - 32px);background:rgba(12,14,24,.82);border:1px solid rgba(255,220,170,.25);border-radius:14px;padding:16px 22px;text-align:center;line-height:2;transition:opacity .5s}
-#travel{position:absolute;top:66px;left:14px;display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto;z-index:5}
+#travel{position:absolute;top:66px;right:14px;display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto;z-index:5}
 #travel button{display:flex;gap:10px;align-items:baseline;background:rgba(12,14,24,.86);border:1px solid rgba(232,184,78,.3);color:#f3e7d3;border-radius:10px;padding:10px 14px;min-width:260px;text-align:left;font-size:15px}
 #travel button:hover{border-color:#e8b84e}#travel b{color:#e8b84e;font-family:Cinzel,serif}#travel small{margin-left:auto;color:#a7adc2;font-size:12px}
 .skillbar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:10px}
@@ -570,9 +574,10 @@ const pos=new THREE.Vector3(0,0,5),vel=new THREE.Vector3();let yaw=Math.PI,y=0,v
 let camYaw=0,camPitch=.3,camDist=6.2;
 const keys={},joy={x:0,y:0};
 /* ---------- HUD ---------- */
-hud.innerHTML=`<div class="tl-bar"><button class="pill" id="tbtn">Fast travel <kbd>T</kbd></button><span class="pill">Exhibits <b id="cnt">0</b><span class="prog"><i id="bar"></i></span></span><span class="pill">Achievements <b id="acnt">0/7</b></span><button class="pill" id="mute">Sound on</button></div>
+hud.innerHTML=`<div class="tl-bar"><div class="brand"><b>Deokho Kim</b><small>Electrical Engineering · University of Utah</small></div></div>
+<div class="tr-bar"><button class="pill" id="tbtn">Projects <kbd>T</kbd></button><button class="pill" id="aboutbtn">About</button><button class="pill" id="mute">Sound on</button><span hidden><b id="cnt"></b><i id="bar"></i><b id="acnt"></b></span></div>
 <div id="obj"><small>Objective</small><span id="objt"></span></div><div id="toasts"></div><div id="travel" class="travel" hidden></div><button id="prompt" hidden></button><div id="lockhint" class="pill" hidden style="position:absolute;left:50%;top:14px;transform:translateX(-50%)">Click to look around with the mouse</div>
-<div id="help" style="pointer-events:none"><b style="font-size:18px;font-family:Cinzel,serif">Welcome, traveler</b><div class="kb"><kbd>W A S D</kbd> walk · <kbd>Shift</kbd> run · <b>mouse</b> to look · scroll to zoom<br><kbd>E</kbd> inspect · <b>Click</b> attack combo · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> skills · <kbd>Space</kbd> double jump<br><kbd>T</kbd> fast travel · <kbd>Q</kbd> cheer · <kbd>C</kbd> guard · <kbd>P</kbd> photo mode · Explore every exhibit to awaken your armor.</div><div class="touch">Left pad walks, drag anywhere to look, tap E to open.</div></div>
+<div id="help" style="pointer-events:none"><div class="kb"><kbd>W A S D</kbd> walk · <b>mouse</b> look · walk up to a project and press <kbd>E</kbd></div><div class="touch">Left pad walks, drag to look, tap E to open.</div></div>
 <div class="touch"><div class="joy" id="joy"><i></i></div><div class="tbtns"><button id="tq">Q</button><button id="tj">Jump</button><button id="te">E</button></div></div>
 <div id="panel" hidden><div class="box" role="dialog" aria-modal="true"><div id="pbody"></div><div class="prow"><button class="btn" id="pnext">Next unopened →</button><button class="btn red" id="pclose">Close</button></div></div></div>`;
 const $=id=>document.getElementById(id);
@@ -594,8 +599,7 @@ const sfx={step:()=>tone(150+Math.random()*30,.06,'triangle',.035),open:()=>[0,2
  jump:()=>tone(300,.22,'sine',.05,0,760),ach:()=>[0,2,4,6,7].forEach((n,i)=>pluck(SCALE[n]*(n>5?1:1),.07,i*.1)),dance:()=>[0,4,2,5,4,7].forEach((n,i)=>pluck(SCALE[n],.06,i*.13)),
  fan:()=>[0,2,4,7,4,7].forEach((n,i)=>{pluck(SCALE[n],.08,i*.14);pluck(SCALE[n]*2,.04,i*.14)})};
 
-function unlock(id){if(got.has(id))return;got.add(id);persist();refreshHud();const a=ACH.find(x=>x[0]===id);sfx.ach();
- const el=document.createElement('div');el.className='toast';el.innerHTML=`<small>Achievement unlocked</small><b>${esc(a[1])}</b><small>${esc(a[2])}</small>`;$('toasts').append(el);setTimeout(()=>el.remove(),4200)}
+function unlock(id){if(got.has(id))return;got.add(id);persist();refreshHud();const a=ACH.find(x=>x[0]===id);}
 
 
 /* ---------- panel ---------- */
@@ -603,11 +607,11 @@ function openPanel(c){const it=c.it;panelOpen=true;panelFor=c;unlockMouse();if(!
  $('pbody').innerHTML=`<div class="cat">${esc(it.cat)}</div><h3>${esc(it.title)}</h3><div class="meta">${esc(it.org)} · ${esc(it.when)}</div><ul>${it.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
  ${it.tags.length?`<div class="tags">${it.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${it.links.length?`<div class="acts" style="margin-top:12px">${it.links.map(l=>`<a href="${esc(l[1])}">${esc(l[0])} ↗</a>`).join('')}</div>`:''}`;
  $('pclose').focus();
- if(it.id!=='about'&&!visited.has(it.id))confetti(c.center.clone().setY(2.6),true);
+ 
  if(it.id==='about')unlock('hello');else{visited.add(it.id);persist();refreshHud();if(visited.size>=1)unlock('first');if(visited.size>=Math.ceil(N/2))unlock('half');
   if(visited.size>=N&&!got.has('all')){unlock('all');finalePending=true}}}
 function closePanel(){if(!panelOpen)return;panelOpen=false;$('panel').hidden=true;sfx.close();if(finalePending){finalePending=false;startFinale();return}if(mode==='play'&&!window.journalOpen)lock()}
-function startFinale(){finaleT=6;finaleA=camYaw;sfx.fan();setTimeout(()=>confetti(new THREE.Vector3(0,GY+1,AZ)),2600);sayToast('All chapters explored','The gyroscope awakens')}
+function startFinale(){finaleT=6;finaleA=camYaw;sfx.fan();setTimeout(()=>confetti(new THREE.Vector3(0,GY+1,AZ)),2600);0}
 function endFinale(){openPanel(aboutSpot);$('pbody').insertAdjacentHTML('afterbegin','<div class="cat" style="color:#ecc26a">All chapters explored · thank you for visiting</div>')}
 function teleport(c){safeH.length=0;gy=0;y=0;vy=0;grounded=true;pos.copy(c.front);vel.set(0,0,0);yaw=c.side?Math.atan2(c.side,0):Math.PI;camYaw=yaw+Math.PI+(c.side?-c.side*.55:0);camPitch=.28;camDist=5.6;camSnap=true}
 $('pclose').onclick=closePanel;
@@ -622,7 +626,7 @@ function enter(id){const first=mode!=='play';audio();padOn();if(!id)lock();mode=
 window.hallEnter=enter;
 function toggleTravel(){const t=$('travel');if(t.hidden){t.innerHTML=DK.items.map((it,i)=>`<button data-go="${i}"><b>${String(i+1).padStart(2,'0')}</b> ${esc(it.short)}<small>${esc(it.when)}</small></button>`).join('')+`<button data-go="about"><b>★</b> About Deokho<small>The golden gyroscope</small></button>`;t.hidden=false;unlockMouse()}else{t.hidden=true;lock()}}
 $('travel').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;$('travel').hidden=true;if(k==='train'){pos.set(TG.x,0,TG.z+9.5);vel.set(0,0,0);yaw=Math.PI;camYaw=0;camPitch=.3;camSnap=true}else teleport(k==='about'?aboutSpot:cabs[+k]);lock()});
-$('tbtn').onclick=toggleTravel;
+$('tbtn').onclick=toggleTravel;$('aboutbtn').onclick=()=>{if(mode!=='play')return;$('travel').hidden=true;teleport(aboutSpot);setTimeout(()=>openPanel(aboutSpot),350)};
 enterBtn.disabled=false;enterBtn.textContent='Start ▶';document.getElementById('bar0').style.width='100%';enterBtn.onclick=()=>enter();enterBtn.focus();
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Sound off':'Sound on';muted?padOff():(audio(),padOn())};
 
@@ -720,15 +724,16 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta(),dt=Math
  if(mode==='play'&&grounded&&sp>.6){stepT-=dt*sp/(sp>3?2.4:1.5);if(stepT<=0){stepT=.5;sfx.step()}}
  mixer.update(dt);
  {const feet=gy+y;let g0=groundRaw(pos.x,pos.z,feet,grounded?.5:(vy<1.5?.22:.04));if(g0<-1e8)g0=-400;
-  if(grounded){airT=0;if(g0<gy-.4){y=gy-g0;gy=g0;grounded=false;vy=0;jc=1;jumpedOff=false}else gy=damp(gy,g0,16,dt)}else airT+=dt;if(jbuf>0)jbuf-=dt;
-  else if(g0!==gy){y+=gy-g0;gy=g0}
+  if(grounded){airT=0;if(g0<gy-.4){y=gy-g0;gy=g0;grounded=false;vy=0;jc=1;jumpedOff=false}else gy=damp(gy,g0,16,dt)}
+  else{airT+=dt;if(g0!==gy){y+=gy-g0;gy=g0}}
+  if(jbuf>0)jbuf-=dt;if(grounded&&y!==0)y=0;
   if(!grounded){vy=Math.max(vy-16*dt,-30);y+=vy*dt;if(y<=0){const hard=vy<-11;y=0;vy=0;grounded=true;jc=0;jumpedOff=false;sfx.step();if(hard)shakeLand=Math.min(.25,-vy*.01+.12);if(jbuf>0){jbuf=0;doJump()}}}
   safeT-=dt;if(grounded&&g0>-300&&safeT<=0){safeT=.25;safeH.push([pos.x,pos.z,gy]);if(safeH.length>8)safeH.shift()}
   if(gy+y<-45&&mode==='play'){{let s=safeH[safeH.length-1]||[0,5,0];const o=safeH[0]||s;const dx=s[0]-pos.x,dz=s[1]-pos.z,l=Math.hypot(dx,dz)||1;for(const back of[1.6,1,.5,0]){const cx=s[0]+dx/l*back,cz=s[1]+dz/l*back;if(Math.abs(groundRaw(cx,cz,s[2],.05)-s[2])<.01){lastSafe.set(cx,0,cz);break}}lastSafeY=s[2];if(!safeH.length)lastSafe.set(0,0,5)}pos.copy(lastSafe);gy=lastSafeY;y=0;vy=0;grounded=true;vel.set(0,0,0);camSnap=true;safeH.length=0;fallT=1.2;sayToast('Lost in the void','The stars carried you back')}}
  P.position.set(pos.x,gy+y,pos.z);P.rotation.y=yaw;lean=damp(lean,Math.max(-.1,Math.min(.1,-turnRate*sp*.008)),7,dt);P.rotation.z=lean;
  shadow.position.set(pos.x,gy+.015,pos.z);const ss=1-Math.min(y,2)*.25;shadow.scale.set(ss,ss,1);
  if(headBone){headBone.getWorldPosition(hp);crown.position.set(hp.x,hp.y+.62,hp.z);crown.rotation.y=-yaw;tag.position.set(hp.x,hp.y+.62,hp.z)}
- tag.visible=mode==='play';
+ tag.visible=false;
  sunL.position.set(pos.x+SUN.x*50,SUN.y*50+6,pos.z+SUN.z*50);sunL.target.position.set(pos.x,0,pos.z);earth.rotation.y+=dt*.006;clouds2.rotation.y+=dt*.009;belt.rotation.y+=dt*.008;for(const w of worlds)w.rotation.y+=dt*.04;sunG.rotation.y+=dt*.01;
  near=null;let best=1e9;for(let ci=0;ci<=cabs.length;ci++){const c=ci<cabs.length?cabs[ci]:aboutSpot;const d=Math.hypot(pos.x-c.front.x,pos.z-c.front.z),lim=c.side?1.9:2.8;if(d<lim&&d<best){best=d;near=c}}
  for(const c of cabs){const on=c===near,v=visited.has(c.it.id);
